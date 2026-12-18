@@ -187,6 +187,15 @@ h1{
   font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(142,245,208,.3);
 }
 .stat-right .num{font-size:26px;}
+.stat .elapsed{
+  margin-top:2px;
+  font-family:var(--sans);font-size:10px;letter-spacing:.14em;
+  color:rgba(200,230,224,.34);
+  font-variant-numeric:tabular-nums;
+  opacity:0;transition:opacity .4s;
+}
+#hud.on .stat .elapsed{opacity:1;}
+.stat .elapsed b{font-weight:600;color:rgba(255,226,160,.72);}
 #timebar{
   position:fixed;z-index:4;left:18px;right:18px;top:calc(env(safe-area-inset-top) + 6px);
   height:2px;border-radius:2px;background:rgba(142,245,208,.12);
@@ -208,6 +217,36 @@ h1{
   text-shadow:0 0 18px rgba(255,226,160,.35);
 }
 #combo.show{opacity:1;transform:translateX(-50%);}
+#bless{
+  position:fixed;z-index:4;left:50%;top:calc(env(safe-area-inset-top) + 106px);
+  transform:translateX(-50%) translateY(-6px);
+  font-family:var(--serif);font-size:12.5px;letter-spacing:.16em;color:#eaf8ff;
+  opacity:0;transition:opacity .25s ease, transform .25s ease;
+  pointer-events:none;white-space:nowrap;
+  text-shadow:0 0 18px rgba(200,240,255,.6);
+}
+#bless.show{opacity:.95;transform:translateX(-50%);}
+#holyGlow{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(90% 70% at 50% 50%, rgba(226,244,255,.1), transparent 62%),
+             radial-gradient(120% 100% at 50% 50%, transparent 56%, rgba(190,228,255,.16) 100%);
+  opacity:0;transition:opacity .4s ease;
+}
+#app.blessed #holyGlow{opacity:1;}
+#app.blessed #stage{filter:brightness(1.06);}
+/* 全场时停：画面压成一冷色，四周结霜 */
+#app.stopped #stage{filter:brightness(1.04) saturate(.55) hue-rotate(8deg);}
+#app.stopped::after{
+  background:radial-gradient(120% 100% at 50% 50%, transparent 44%, rgba(150,210,255,.22) 100%);
+}
+#freeze{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    linear-gradient(180deg, rgba(200,232,255,.14), transparent 26%),
+    linear-gradient(0deg, rgba(200,232,255,.14), transparent 26%);
+  opacity:0;transition:opacity .3s ease;
+}
+#app.stopped #freeze{opacity:1;}
 #coach{
   position:fixed;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);
   transform:translateX(-50%) translateY(8px);
@@ -295,7 +334,7 @@ h1{
 #intro .nfclink{margin-top:14px;}
 #result .nfclink{margin-top:6px;}
 
-/* ---------- 赤蚀（红色敌人）警示 ---------- */
+/* ---------- 终末（红色敌人）警示 ---------- */
 #danger{
   position:absolute;inset:0;z-index:2;pointer-events:none;
   background:
@@ -519,6 +558,8 @@ h1{
 <body>
 <div id="app">
   <canvas id="stage" aria-hidden="true"></canvas>
+  <div id="freeze" aria-hidden="true"></div>
+  <div id="holyGlow" aria-hidden="true"></div>
   <div id="rushGlow" aria-hidden="true"></div>
   <div id="danger" aria-hidden="true"></div>
   <div id="burnGlow" aria-hidden="true"></div>
@@ -531,10 +572,12 @@ h1{
     <div class="stat stat-right">
       <span class="label">时间</span>
       <span class="num" id="timeVal">60</span>
+      <span class="elapsed" id="elapsedVal">已过 0s</span>
     </div>
   </header>
   <div id="timebar" aria-hidden="true"><i id="timeFill"></i></div>
   <div id="combo" aria-hidden="true"></div>
+  <div id="bless" aria-hidden="true"></div>
 
   <section id="intro" aria-label="开场">
     <div class="crest rise" style="--d:.06s" aria-hidden="true">
@@ -556,9 +599,7 @@ h1{
     <div class="title-wrap rise" style="--d:.22s"><h1>流萤</h1></div>
     <p class="tagline rise" style="--d:.46s">群星沉睡的夜里，<br>有些光，正在等你找回。<span>「逐火的少女 正是为你而来」</span></p>
     <button id="startBtn" class="cta rise" style="--d:.7s" type="button">触碰萤火</button>
-    <p class="hint rise" id="controlHint" style="--d:.9s">拖动光点 · 接住流萤 · 60 秒</p>
-    <p class="hint bgmhint rise" style="--d:.96s">音乐：把《使一颗心免于哀伤》放成同目录的 bgm.mp3 就会自动播</p>
-    <button id="nfcBtn" class="nfclink rise" style="--d:1.02s" type="button">把这一页写进 NFC 标签</button>
+    <p class="hint rise" id="controlHint" style="--d:.9s">拖动光点 · 接住流萤</p>
     <p class="credit rise" style="--d:1.14s">致敬《崩坏：星穹铁道》中的流萤 · 非官方同人作品</p>
   </section>
 
@@ -570,7 +611,6 @@ h1{
       <div class="result-stats">
         <div class="rs"><span class="rv" id="rScore">0</span><span class="rl">得分</span></div>
         <div class="rs"><span class="rv" id="rCaught">0</span><span class="rl">接住萤火</span></div>
-        <div class="rs"><span class="rv" id="rKills">0</span><span class="rl">烧掉赤蚀</span></div>
         <div class="rs"><span class="rv" id="rCombo">0</span><span class="rl">最高连击</span></div>
         <div class="rs"><span class="rv" id="rCakes">0</span><span class="rl">蛋糕卷</span></div>
       </div>
@@ -579,7 +619,6 @@ h1{
         <button id="againBtn" class="cta" type="button">再追一次</button>
         <button id="shareBtn" class="ghost" type="button">分享这一夜</button>
       </div>
-      <button id="nfcBtn2" class="nfclink" type="button">把这一页写进 NFC 标签</button>
     </div>
   </section>
 
@@ -657,6 +696,7 @@ h1{
   const timeFill = $('timeFill');
   const scoreVal = $('scoreVal');
   const timeVal = $('timeVal');
+  const elapsedVal = $('elapsedVal');
   const comboEl = $('combo');
   const coach = $('coach');
   const controlHint = $('controlHint');
@@ -669,13 +709,12 @@ h1{
   const rCaught = $('rCaught');
   const rCombo = $('rCombo');
   const rCakes = $('rCakes');
-  const rKills = $('rKills');
   const startBtn = $('startBtn');
   const againBtn = $('againBtn');
   const shareBtn = $('shareBtn');
   const muteBtn = $('muteBtn');
   const toastEl = $('toast');
-  const nfcBtns = [$('nfcBtn'), $('nfcBtn2')];
+  const nfcBtns = [];   // NFC 入口已按伙伴要求从页面移除，代码保留
   const nfcModal = $('nfcModal');
   const nfcDesc = $('nfcDesc');
   const nfcStatus = $('nfcStatus');
@@ -688,6 +727,7 @@ h1{
   const burnBtn = $('burnBtn');
   const burnFill = $('burnFill');
   const burnLabel = $('burnLabel');
+  const blessEl = $('bless');
 
   // ---------- 配置 / 本地存储 ----------
   const params = new URLSearchParams(location.search);
@@ -696,10 +736,10 @@ h1{
   const SOUND_KEY = 'firefly.sound';
   const BURN_MAX = 100;
   const BURN_TIME = 5;            // 完全燃烧持续时间（原来 8 秒，按伙伴要求缩短）
-  // ---- 赤蚀（红色敌人）：只有完全燃烧时才能击碎，否则碰到即终局 ----
-  const ENEMY_FIRST = 6.0;        // 第一只赤蚀出现的秒数
+  // ---- 终末（红色敌人）：只有完全燃烧时才能击碎，否则碰到即终局 ----
+  const ENEMY_FIRST = 6.0;        // 第一只终末出现的秒数
   const ENEMY_GAP_START = 5.4;    // 开局两只之间的间隔
-  const ENEMY_GAP_END = 2.6;      // 最紧张时的间隔（因为赤蚀不消失，收紧得比原来缓）
+  const ENEMY_GAP_END = 2.6;      // 最紧张时的间隔（因为终末不消失，收紧得比原来缓）
   const ENEMY_SPEED_START = 22;   // 开局移动速度 px/s
   const ENEMY_SPEED_END = 58;     // 后期移动速度 px/s
   const ENEMY_MAX = 60;           // 安全上限（正常一局到不了，等于「不会消失」）
@@ -708,6 +748,45 @@ h1{
   const BONUS_MAX = 1.0;          // 最多时间
   const SCORE_TIME = 0.2;         // 每得一次分换回的时间（秒）
   const RUSH_BURN = 5;            // 吃蛋糕卷的无敌扫光附赠的完全燃烧秒数（扫完才开始计时）
+  // ---- 45 秒后逐级加压 ----
+  const HARD_AT = 45;             // 第 45 秒起开始加压
+  const HARD_RAMP = 18;           // 用 18 秒把压力拉满
+  const HARD_SPEED_MAX = 2.2;     // 敌人速度最多涨到基础值的 2.2 倍
+  // ---- 稀有白色光团：10 秒无敌 + 10 秒得分翻倍 ----
+  const WHITE_TIME = 10;          // 无敌与双倍持续时长
+  const WHITE_GAP_MIN = 32;       // 出现间隔 ≈ 蛋糕卷的两倍（概率是它的一半）
+  const WHITE_GAP_MAX = 48;
+  const WHITE_SCORE = 2;          // 白色光团基础分
+  // ---- 大型终末：每累计触发 3 次完全燃烧生成一只 ----
+  const BIG_EVERY_BURNS = 3;      // 每 3 次完全燃烧生成
+  const BIG_SPEED_MUL = 1.5;      // 速度是普通终末的 1.5 倍（伙伴拍板）
+  const BIG_ALIVE = 5;            // 存活 5 秒后消散
+  const BIG_BORN = 1.1;           // 显形预警（这段时间不致命）
+  const BIG_R = 20;               // 体型
+  const BIG_INVULN = true;        // 无敌：烧不掉，只能躲
+  const BIG_FIREFLY_MIN = 3;      // 消散时生成的萤火数
+  const BIG_FIREFLY_MAX = 5;
+  const BIG_WHITE_CHANCE = 0.5;   // 消散位置生成白色光团的概率
+  const BIG_WHITE_LIFE = 10;      // 这类白色光团生成后 10 秒消失、不移动
+  // ---- 高压阶段：得分到 1000 后，靠近的终末会朝你冲刺 ----
+  const RUSH_SCORE_AT = 1000;     // 得分门槛
+  const CHARGE_RANGE = 190;       // 靠近到这个距离才蓄力
+  const CHARGE_MUL = 1.1;         // 蓄力后速度 ×1.1
+  const CHARGE_TIME = 1.6;        // 蓄力持续时长
+  // ---- 得分每涨 500 追加一只大型终末 ----
+  const BIG_PER_SCORE = 500;
+  const BIG_EARLIEST = 25;        // 开局 20 秒内不降大型终末（否则没能量点火时必死）
+  // ---- 融合：5 只普通终末靠近会合成一只大型终末 ----
+  const FUSE_COUNT = 5;
+  const FUSE_RANGE = 40;
+  // ---- 击杀/拾取触发的额外大型终末 ----
+  const KILL_SPAWN_BIG_CHANCE = 0.10;   // 每击杀一只小型终末
+  const FIREFLY_SPAWN_BIG_CHANCE = 0.02; // 每接住一枚萤火
+  // ---- 击杀敌人额外增加的完全燃烧时间 ----
+  const BURN_ADD_MIN = 0.1;
+  const BURN_ADD_MAX = 0.5;
+  // ---- 燃烧中再点一次：全场时停 5 秒 ----
+  const STOP_TIME = 5;            // 时间暂停时长
   // 背景音乐：同目录有这些文件就直接用，没有就现场合成
   const BGM_FILES = [
     '使一颗心免于哀伤.mp3',
@@ -740,7 +819,7 @@ h1{
   let enemies = [];
 
   let score = 0, caught = 0, cakes = 0, kills = 0;
-  let shownScore = -1, shownTime = -1;
+  let shownScore = -1, shownTime = -1, shownElapsed = -1;
   let combo = 0, bestCombo = 0, comboActive = 0;
   let deadline = 0, remaining = 0, hiddenAt = 0;
   let spawnTimer = 0;
@@ -748,8 +827,17 @@ h1{
   let cakeTimer = 0, shownEnergy = -1, shownBurnLabel = '';
   let burnNotice = false;
   let enemyTimer = 0, died = false, timeEarned = 0, dangerOn = false, deathSeq = 0, graceLeft = 0;
+  let whiteTimer = 0;
+  // runTime：本局真实过去的秒数（只增不减），用来做「45 秒后加压」的判据
+  let runTime = 0;
+  // 白色光团给的庇护：invLeft 无敌剩余秒数，dblLeft 得分翻倍剩余秒数
+  let invLeft = 0, dblLeft = 0, shownBless = '';
   // 拾取蛋糕卷的无敌扫光：rush > 0 表示正在飞，rushFrom 记录出发时的位置
   let rush = 0, rushFrom = { x: 0, y: 0 };
+  // 时停：stopLeft 剩余秒数；burnTotal 累计完全燃烧次数；pendingBig 待生成大型终末
+  let stopLeft = 0, stopUsed = 0, burnTotal = 0, pendingBig = false;
+  let burnBonusPend = 0;   // 没在燃烧时攒下的击杀奖励燃烧时间
+  let lastScoreMilestone = 0;
   let lastTime = 0;
 
   const player = { x: 0, y: 0, tx: 0, ty: 0, trail: [] };
@@ -776,7 +864,9 @@ h1{
     flame: makeGlow(255, 150, 84),
     player: makeGlow(150, 255, 226),
     ember: makeGlow(255, 62, 54),
-    emberCore: makeGlow(255, 34, 30)
+    emberCore: makeGlow(255, 34, 30),
+    white: makeGlow(255, 255, 255),
+    whiteCore: makeGlow(238, 250, 255)
   };
 
   // ---------- 音效（WebAudio 合成，无外部文件） ----------
@@ -1068,11 +1158,28 @@ h1{
       collectible: true, age: 0, life: 7.5, fade: 0
     });
   }
+  // 稀有白色光团：10 秒无敌 + 10 秒得分翻倍，出现概率是蛋糕卷的一半
+  function spawnWhite() {
+    const x = rand(70, Math.max(71, w - 70));
+    const y = rand(150, Math.max(151, h * 0.7));
+    fireflies.push({
+      x, y,
+      vx: rand(-14, 14), vy: rand(-10, 10),
+      phase: rand(0, TAU), pulse: rand(1.0, 1.8),
+      r: 9,
+      alpha: 1,
+      type: 'white',
+      collectible: true, age: 0, life: 8.5, fade: 0
+    });
+  }
   function updateFireflies(dt, t) {
     for (let i = fireflies.length - 1; i >= 0; i--) {
       const f = fireflies[i];
-      f.x += (f.vx + Math.sin(f.phase + t * 0.9) * 9) * dt;
-      f.y += (f.vy + Math.cos(f.phase * 1.3 + t * 0.7) * 7) * dt;
+      // still 的光团（大型终末消散掉的那种）原地不动
+      if (!f.still) {
+        f.x += (f.vx + Math.sin(f.phase + t * 0.9) * 9) * dt;
+        f.y += (f.vy + Math.cos(f.phase * 1.3 + t * 0.7) * 7) * dt;
+      }
 
       if (f.collectible) {
         f.age += dt;
@@ -1132,6 +1239,36 @@ h1{
 
     ctx.globalAlpha = a;
     ctx.drawImage(GLOW[f.type], f.x - g / 2, f.y - g / 2, g, g);
+
+    if (f.type === 'white') {
+      // 稀有白色光团：外圈缓慢旋转的细环 + 中心一颗星
+      const spin = t * 0.9 + f.phase;
+      ctx.globalAlpha = Math.min(1, a * 0.9);
+      ctx.strokeStyle = 'rgba(232,248,255,.85)';
+      ctx.lineWidth = 1.3;
+      for (let k = 0; k < 3; k++) {
+        const rr2 = r * (1.5 + k * 0.55);
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, rr2, spin + k * 2.1, spin + k * 2.1 + 2.2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = Math.min(1, a * 1.3);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, r * 0.62, 0, TAU);
+      ctx.fill();
+      // 十字星光
+      ctx.globalAlpha = Math.min(1, a) * 0.8;
+      ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(f.x - r * 2.2, f.y); ctx.lineTo(f.x + r * 2.2, f.y);
+      ctx.moveTo(f.x, f.y - r * 2.2); ctx.lineTo(f.x, f.y + r * 2.2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      return;
+    }
+
     ctx.globalAlpha = Math.min(1, a * 1.25);
     ctx.fillStyle = f.type === 'gold' ? '#fff3cf' : '#f2fffb';
     ctx.beginPath();
@@ -1139,7 +1276,7 @@ h1{
     ctx.fill();
   }
 
-  // ---------- 赤蚀：红色的敌人 ----------
+  // ---------- 终末：红色的敌人 ----------
   // 只有「完全燃烧」状态才烧得掉；平常碰到就是终局。
   function enemyGap() {
     const prog = clamp(1 - remaining / TOTAL, 0, 1);
@@ -1148,6 +1285,21 @@ h1{
   function enemySpeed() {
     const prog = clamp(1 - remaining / TOTAL, 0, 1);
     return ENEMY_SPEED_START + (ENEMY_SPEED_END - ENEMY_SPEED_START) * prog;
+  }
+  // 45 秒之后的加压系数：0 → 1，用 HARD_RAMP 秒拉满
+  // 用 runTime（只增不减的局内秒数）而不是 60-remaining，
+  // 因为得分会往回加时间，剩余时间不是单调的
+  function hardFactor() {
+    if (runTime <= HARD_AT) return 0;
+    return clamp((runTime - HARD_AT) / HARD_RAMP, 0, 1);
+  }
+  // 后期敌人数量成倍增长：每只的移动速度也一起抬
+  function enemySpeedNow() {
+    return enemySpeed() * (1 + (HARD_SPEED_MAX - 1) * hardFactor());
+  }
+  function enemyGapNow() {
+    // 数量翻倍 ≈ 出现间隔减半
+    return enemyGap() * (1 - 0.5 * hardFactor());
   }
   function spawnEnemy() {
     if (enemies.length >= ENEMY_MAX) return;
@@ -1160,21 +1312,147 @@ h1{
     else { x = w + 34; y = rand(110, Math.max(111, h - 90)); }
 
     const ang = Math.atan2(player.y - y, player.x - x) + rand(-0.7, 0.7);
-    const sp = enemySpeed() * rand(0.85, 1.15);
+    const sp = enemySpeedNow() * rand(0.85, 1.15);
     enemies.push({
       x, y,
       vx: Math.cos(ang) * sp,
       vy: Math.sin(ang) * sp,
       sp,
+      baseSp: sp,
       r: rand(11, 15),
       phase: rand(0, TAU),
       age: 0,
       born: ENEMY_BORN,
+      big: false,
+      life: Infinity,
+      charge: 0,
       dying: 0
     });
   }
-  function updateEnemies(dt, t) {
-    for (let i = enemies.length - 1; i >= 0; i--) {
+  // 大型终末：每 3 次完全燃烧出现一只，速度 1.5 倍、无敌、5 秒后消散
+  // 存活时长随局内时间增长：每过 60 秒 +5 秒
+  function bigLife() {
+    return BIG_ALIVE + 5 * Math.floor(runTime / 60);
+  }
+  function spawnBigEnemy() {
+    const side = Math.floor(rand(0, 4));
+    let x, y;
+    if (side === 0) { x = rand(80, Math.max(81, w - 80)); y = -60; }
+    else if (side === 1) { x = rand(80, Math.max(81, w - 80)); y = h + 60; }
+    else if (side === 2) { x = -60; y = rand(140, Math.max(141, h - 120)); }
+    else { x = w + 60; y = rand(140, Math.max(141, h - 120)); }
+
+    const ang = Math.atan2(player.y - y, player.x - x);
+    // 大型终末不再吃 45 秒后的加压倍率：它自己就是「普通终末 × 1.5」，
+    // 加压由 updateEnemies 里的 lift 统一处理，这里只给它基础速度
+    const sp = enemySpeed() * BIG_SPEED_MUL;
+    enemies.push({
+      x, y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp,
+      sp,
+      baseSp: sp,
+      r: BIG_R,
+      phase: rand(0, TAU),
+      age: 0,
+      born: BIG_BORN,
+      big: true,
+      life: bigLife(),
+      charge: 0,
+      dying: 0
+    });
+    toast('大型终末 · 无敌 · ' + bigLife().toFixed(0) + ' 秒后消散');
+    Sound.dead();
+  }
+  // 大型终末消散：撒 3~5 枚萤火，50% 概率在原地留一颗白色光团
+  function dispelBig(e) {
+    const n = Math.round(rand(BIG_FIREFLY_MIN, BIG_FIREFLY_MAX));
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU), d = rand(10, 70);
+      fireflies.push({
+        x: clamp(e.x + Math.cos(a) * d, 40, Math.max(41, w - 40)),
+        y: clamp(e.y + Math.sin(a) * d, 90, Math.max(91, h - 80)),
+        vx: rand(-22, 22), vy: rand(-18, 18),
+        phase: rand(0, TAU), pulse: rand(2.0, 3.4),
+        r: 4.2, alpha: 0.95,
+        type: 'mint',
+        collectible: true, age: 0, life: 6.4, fade: 0
+      });
+    }
+    if (Math.random() < BIG_WHITE_CHANCE) {
+      // 这颗白色光团不移动，生成后 10 秒消失；而且它不给无敌（伙伴明确要求）
+      fireflies.push({
+        x: clamp(e.x, 60, Math.max(61, w - 60)),
+        y: clamp(e.y, 100, Math.max(101, h - 90)),
+        vx: 0, vy: 0, still: true,
+        noShield: true,
+        phase: rand(0, TAU), pulse: 1.4,
+        r: 9, alpha: 1,
+        type: 'white',
+        collectible: true, age: 0, life: BIG_WHITE_LIFE, fade: 0
+      });
+    }
+    for (let k = 0; k < 26; k++) {
+      const a = rand(0, TAU), sp2 = rand(60, 240);
+      sparks.push({
+        x: e.x, y: e.y, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2,
+        age: 0, life: rand(0.4, 0.9), r: rand(1.4, 4), gold: true
+      });
+    }
+    if (sparks.length > 260) sparks.splice(0, sparks.length - 260);
+    floats.push({ x: e.x, y: e.y, age: 0, life: 1.3, text: '终末消散', color: '#ffd9a2' });
+    if (floats.length > 24) floats.shift();
+  }
+  // 5 只普通终末靠得很近 → 融合成一只大型终末
+  function tryFuse() {
+    if (runTime < BIG_EARLIEST) return;   // 开局太早不融合，别一上来就堵死
+    const normals = enemies.filter((e) => !e.big && e.dying <= 0 && e.age >= e.born);
+    if (normals.length < FUSE_COUNT) return;
+    // 找一小簇：以某只为圆心，FUSE_RANGE 内凑够 5 只
+    for (const center of normals) {
+      const near = normals.filter(
+        (e) => dist2(e.x, e.y, center.x, center.y) <= FUSE_RANGE * FUSE_RANGE
+      );
+      if (near.length < FUSE_COUNT) continue;
+      const group = near.slice(0, FUSE_COUNT);
+      // 融合位置：这群的平均坐标
+      let mx = 0, my = 0;
+      for (const e of group) { mx += e.x; my += e.y; }
+      mx /= group.length; my /= group.length;
+      // 把它们都标成消散
+      for (const e of group) e.dying = 0.001;
+      // 在中心生成一只大型终末
+      const sp = enemySpeed() * BIG_SPEED_MUL;
+      const ang = Math.atan2(player.y - my, player.x - mx);
+      enemies.push({
+        x: mx, y: my,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        sp, baseSp: sp,
+        r: BIG_R,
+        phase: rand(0, TAU),
+        age: 0,
+        born: BIG_BORN,
+        big: true,
+        life: bigLife(),
+        charge: 0,
+        dying: 0
+      });
+      for (let k = 0; k < 30; k++) {
+        const a = rand(0, TAU), sp2 = rand(70, 260);
+        sparks.push({
+          x: mx, y: my, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2,
+          age: 0, life: rand(0.4, 0.9), r: rand(1.4, 3.6), gold: true
+        });
+      }
+      if (sparks.length > 260) sparks.splice(0, sparks.length - 260);
+      floats.push({ x: mx, y: my, age: 0, life: 1.4, text: '终末融合', color: '#ffb0a8', big: true });
+      if (floats.length > 24) floats.shift();
+      Sound.dead();
+      toast('五只终末融合成了大型终末');
+      return;
+    }
+  }
+  function updateEnemies(dt, t) {    for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       e.age += dt;
       if (e.dying > 0) {
@@ -1184,13 +1462,40 @@ h1{
       }
       if (e.age < e.born) continue;   // 显形期不动，也不致命
 
+      // 大型终末 5 秒后自行消散（消散时撒萤火和白色光团）
+      if (e.big && e.age - e.born >= e.life) {
+        dispelBig(e);
+        enemies.splice(i, 1);
+        continue;
+      }
+
+      // 时间暂停：所有终末冻结，只有大型终末不受影响
+      if (stopLeft > 0 && !e.big) continue;
+
+      // 45 秒后越跑越快：把速度系数按当前加压值重算（不影响已经飞出去的轨迹）
+      // 大型终末始终是「当前普通终末速度的 1.5 倍」，跟普通终末一起抬
+      const lift = 1 + (HARD_SPEED_MAX - 1) * hardFactor();
+      let spNow = enemySpeed() * lift * (e.big ? BIG_SPEED_MUL : 1);
+
+      // 得分破 1000 后：靠近的终末会朝向玩家冲刺，速度 ×1.1
+      if (!e.big && score >= RUSH_SCORE_AT) {
+        const d = Math.hypot(player.x - e.x, player.y - e.y);
+        if (d < CHARGE_RANGE) e.charge = CHARGE_TIME;
+      }
+      if (e.charge > 0) {
+        e.charge -= dt;
+        spNow *= CHARGE_MUL;
+      }
+      e.sp = spNow;
+
       // 缓慢追踪玩家——转得很笨，留出躲开的余地
       const want = Math.atan2(player.y - e.y, player.x - e.x);
       const cur = Math.atan2(e.vy, e.vx);
       let diff = want - cur;
       while (diff > Math.PI) diff -= TAU;
       while (diff < -Math.PI) diff += TAU;
-      const rate = 0.55 + 0.5 * clamp(1 - remaining / TOTAL, 0, 1);
+      // 大型终末转得更笨：给它一个绕过去的机会
+      const rate = (e.big ? 0.34 : 0.55) + 0.5 * clamp(1 - remaining / TOTAL, 0, 1) * (e.big ? 0.6 : 1);
       const ang = cur + clamp(diff, -rate * dt, rate * dt);
       e.vx = Math.cos(ang) * e.sp;
       e.vy = Math.sin(ang) * e.sp;
@@ -1267,12 +1572,42 @@ h1{
           ctx.stroke();
         }
       }
+
+      if (e.big) {
+        // 大型终末：外圈一圈护盾环 + 剩余存活弧
+        const left = clamp(1 - (e.age - e.born) / e.life, 0, 1);
+        ctx.globalAlpha = 0.75;
+        ctx.strokeStyle = 'rgba(255,196,196,.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * 1.9, 0, TAU);
+        ctx.stroke();
+        // 无敌护盾：逆时针收拢的光弧
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = 'rgba(255,238,238,.95)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * 1.9, -Math.PI / 2, -Math.PI / 2 + left * TAU);
+        ctx.stroke();
+        // 中心「终」字样的简化符号
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = '#fff0ee';
+        ctx.fillRect(e.x - e.r * 0.42, e.y - e.r * 0.42, e.r * 0.84, e.r * 0.16);
+        ctx.fillRect(e.x - e.r * 0.42, e.y - e.r * 0.08, e.r * 0.84, e.r * 0.16);
+        ctx.fillRect(e.x - e.r * 0.42, e.y + e.r * 0.26, e.r * 0.84, e.r * 0.16);
+      }
       ctx.globalAlpha = 1;
     }
   }
   function killEnemy(i) {
     const e = enemies[i];
     if (!e || e.dying > 0) return;
+    if (e.big && BIG_INVULN) {
+      // 大型终末无敌：烧不掉，只弹开一点提示
+      toast('大型终末 · 烧不掉，快躲开');
+      Sound.denied();
+      return;
+    }
     e.dying = 0.45;
     kills += 1;
 
@@ -1280,6 +1615,16 @@ h1{
     const bonus = rand(BONUS_MIN, BONUS_MAX);
     deadline += bonus * 1000;
     timeEarned += bonus;
+    // 击杀还会额外加 0.1~0.5 秒完全燃烧时间（场上正在烧就延长，没烧就先存着）
+    const burnBonus = rand(BURN_ADD_MIN, BURN_ADD_MAX);
+    burnBonusPend += burnBonus;
+    if (burning) {
+      burnLeft += burnBonus;
+      burnBonusPend = 0;
+    }
+
+    // 击杀小型终末有 10% 概率生成一只大型终末
+    if (Math.random() < KILL_SPAWN_BIG_CHANCE) pendingBig = true;
 
     for (let k = 0; k < 16; k++) {
       const a = rand(0, TAU), sp = rand(50, 190);
@@ -1309,7 +1654,7 @@ h1{
     app.classList.add('dead');
     app.classList.remove('danger');
     dangerOn = false;
-    // 赤蚀在玩家位置炸成一圈血色粒子，短暂定格后再浮出结算
+    // 终末在玩家位置炸成一圈血色粒子，短暂定格后再浮出结算
     for (let k = 0; k < 26; k++) {
       const a = rand(0, TAU), sp = rand(40, 260);
       sparks.push({
@@ -1325,6 +1670,7 @@ h1{
     coach.classList.remove('show');
     clearTimeout(coachTimer);
     stopBurn();
+    endTimeStop();
     setTimeout(() => { if (seq === deathSeq && state === 'dying') finish(); }, 760);
   }
 
@@ -1479,21 +1825,41 @@ h1{
     }
     return best;
   }
+  // 扫光时的飞行：不瞬移方向，改成平滑转向 + 轻微曲率，看起来像被光牵引着走
   function stepRush(dt) {
     if (rush <= 0) return;
     rush += dt;
     const sp = RUSH_SPEED;
     const target = nearestCollectible();
 
-    if (target) {
-      // 一路朝最近的那只飞过去，够近就吃掉（吃的同一路径上顺带全收）
-      const dx = target.x - player.x, dy = target.y - player.y;
-      const d = Math.hypot(dx, dy) || 1;
-      const stepLen = sp * dt;
-      if (d <= stepLen + 8) { player.x = target.x; player.y = target.y; }
-      else { player.x += (dx / d) * stepLen; player.y += (dy / d) * stepLen; }
+    // 目标点：有光点就奔它，清空了就回原位
+    let tx, ty;
+    if (target) { tx = target.x; ty = target.y; }
+    else { tx = rushFrom.x; ty = rushFrom.y; }
 
-      // 沿途全部收走（近身即算接住）
+    const dx = tx - player.x, dy = ty - player.y;
+    const d = Math.hypot(dx, dy) || 1;
+
+    // 目标方向
+    const wantX = dx / d, wantY = dy / d;
+    // 已有的方向（起始帧没有就取目标方向）
+    if (player.vx === undefined) { player.vx = wantX; player.vy = wantY; }
+    // 平滑转向：越接近目标，转向越利落；远的时候带一点弧度
+    const turnK = 1 - Math.exp(-dt * (d < 90 ? 22 : 11));
+    player.vx += (wantX - player.vx) * turnK;
+    player.vy += (wantY - player.vy) * turnK;
+    const vl = Math.hypot(player.vx, player.vy) || 1;
+    player.vx /= vl; player.vy /= vl;
+
+    // 速度带一点「吸附感」：离得远全速，快到了轻微收速，收尾更顺
+    const ease = d < 60 ? clamp(0.55 + d / 130, 0.55, 1) : 1;
+    const stepLen = sp * ease * dt;
+
+    if (d <= stepLen + 8) { player.x = tx; player.y = ty; }
+    else { player.x += player.vx * stepLen; player.y += player.vy * stepLen; }
+
+    // 沿途全部收走（近身即算接住）
+    if (target) {
       for (let i = fireflies.length - 1; i >= 0; i--) {
         const f = fireflies[i];
         if (!f.collectible) continue;
@@ -1501,30 +1867,25 @@ h1{
         if (dist2(player.x, player.y, f.x, f.y) <= reach * reach) collectFirefly(i);
       }
       if (rush > RUSH_MAX) endRush();
-    } else {
-      // 场上干净了：飞回原位
-      const dx = rushFrom.x - player.x, dy = rushFrom.y - player.y;
-      const d = Math.hypot(dx, dy) || 1;
-      const stepLen = sp * dt;
-      if (d <= stepLen + 8 || rush > RUSH_MAX) {
-        player.x = rushFrom.x;
-        player.y = rushFrom.y;
-        endRush();
-      } else {
-        player.x += (dx / d) * stepLen;
-        player.y += (dy / d) * stepLen;
-      }
+    } else if (d <= stepLen + 8 || rush > RUSH_MAX) {
+      player.x = rushFrom.x;
+      player.y = rushFrom.y;
+      endRush();
     }
+
+    // 拖尾更密一点，飞行轨迹看得见
     player.trail.unshift({ x: player.x, y: player.y });
-    if (player.trail.length > 18) player.trail.pop();
+    if (player.trail.length > 22) player.trail.pop();
   }
   function endRush() {
     rush = 0;
     app.classList.remove('rush');
     hud.classList.remove('frozen');
-    // 停在原位，别被惯性甩出去
+    // 停在原位，别被惯性甩出去；方向也清掉，下次重新起手
     player.tx = player.x;
     player.ty = player.y;
+    player.vx = undefined;
+    player.vy = undefined;
   }
   // 每一次得分都换回时间：不管这一次拿了几分，都 +0.2s
   function gainScore(pts) {
@@ -1539,7 +1900,8 @@ h1{
     fireflies.splice(i, 1);
 
     const isCake = f.type === 'cake';
-    const mult = 1 + Math.min(2, Math.floor((combo - 1) / 4));
+    // 连击倍率：combo 为 0/1 时都是 ×1，别让它算出 0 分
+    const mult = 1 + Math.min(2, Math.floor(Math.max(0, combo - 1) / 4));
     const burnBonus = burning ? 2 : 1;
 
     if (isCake) {
@@ -1560,11 +1922,43 @@ h1{
       return;
     }
 
+    if (f.type === 'white') {
+      // 白色光团：得分翻倍；自然生成的那颗还给 10 秒无敌，
+      // 大型终末掉的那颗（noShield）不给无敌——伙伴明确要求
+      const pts = WHITE_SCORE * mult * (dblLeft > 0 ? 2 : 1);
+      gainScore(pts);
+      caught += 1;
+      energy = Math.min(BURN_MAX, energy + 20);
+      dblLeft = Math.max(dblLeft, WHITE_TIME);
+      if (!f.noShield) {
+        invLeft = Math.max(invLeft, WHITE_TIME);
+        app.classList.add('blessed');
+      }
+      burst(f.x, f.y, true);
+      for (let k = 0; k < 22; k++) {
+        const ang = rand(0, TAU), sp2 = rand(50, 210);
+        sparks.push({
+          x: f.x, y: f.y, vx: Math.cos(ang) * sp2, vy: Math.sin(ang) * sp2 - 10,
+          age: 0, life: rand(0.4, 0.9), r: rand(1.2, 3), gold: true
+        });
+      }
+      if (sparks.length > 240) sparks.splice(0, sparks.length - 240);
+      floats.push({
+        x: f.x, y: f.y, age: 0, life: 1.3,
+        text: f.noShield ? '得分翻倍 · 无庇护' : '庇护 · ' + WHITE_TIME + ' 秒无敌 · 得分翻倍',
+        color: '#eaf8ff'
+      });
+      if (floats.length > 24) floats.shift();
+      Sound.kill();
+      toast(f.noShield ? '双倍得分 · 这颗不给庇护' : '十秒庇护 · 无敌且得分翻倍');
+      return;
+    }
+
     combo = comboActive > 0 ? combo + 1 : 1;
     comboActive = 2.6;
     if (combo > bestCombo) bestCombo = combo;
     const base = f.type === 'gold' ? 2 : 1;
-    const pts = base * mult * burnBonus;
+    const pts = base * mult * (dblLeft > 0 ? 2 : 1) * burnBonus;
     gainScore(pts);
     caught += 1;
     energy = Math.min(BURN_MAX, energy + (f.type === 'gold' ? 9 : 5));
@@ -1576,6 +1970,9 @@ h1{
     });
     if (floats.length > 24) floats.shift();
 
+    // 每接住一枚萤火有 2% 概率生成大型终末
+    if (Math.random() < FIREFLY_SPAWN_BIG_CHANCE) pendingBig = true;
+
     Sound.collect(combo, f.type === 'gold');
   }
 
@@ -1583,15 +1980,42 @@ h1{
   function canBurn() {
     return state === 'playing' && !burning && energy >= BURN_MAX;
   }
+  // 燃烧中再点一次 → 全场时停（大型终末不受影响）
+  function canStopTime() {
+    return state === 'playing' && burning && stopLeft <= 0;
+  }
+  function startTimeStop() {
+    if (!canStopTime()) return;
+    stopLeft = Math.min(STOP_TIME, Math.max(1, remaining));
+    stopUsed += 1;
+    app.classList.add('stopped');
+    floats.push({
+      x: player.x, y: player.y, age: 0, life: 1.5,
+      text: '时停 ' + STOP_TIME + 's', color: '#dff0ff'
+    });
+    if (floats.length > 24) floats.shift();
+    Sound.burn();
+    toast('全场时停 · 大型终末不受影响');
+  }
+  function endTimeStop() {
+    stopLeft = 0;
+    app.classList.remove('stopped');
+  }
   function startBurn() {
+    // 燃烧中再点：发动时停
+    if (state === 'playing' && burning) { startTimeStop(); return; }
     if (!canBurn()) {
       if (state === 'playing' && !burning) toast('再接几只萤火，能量就满了');
       return;
     }
     burning = true;
-    burnLeft = Math.min(BURN_TIME, Math.max(2, remaining));
+    burnLeft = Math.min(BURN_TIME, Math.max(2, remaining)) + burnBonusPend;
+    burnBonusPend = 0;
     energy = BURN_MAX;
     burnCount += 1;
+    burnTotal += 1;
+    // 每累计 3 次完全燃烧，生成一只大型终末
+    if (burnTotal % BIG_EVERY_BURNS === 0) pendingBig = true;
     app.classList.add('burning');
     floats.push({
       x: player.x, y: player.y, age: 0, life: 1.5,
@@ -1599,14 +2023,14 @@ h1{
     });
     if (floats.length > 24) floats.shift();
     Sound.burn();
-    toast('完全燃烧 · 得分翻倍 · 可击碎赤蚀');
+    toast(pendingBig ? '完全燃烧 · 大型终末即将降临' : '完全燃烧 · 得分翻倍 · 可击碎终末');
   }
   function stopBurn() {
     if (!burning) return;
     burning = false;
     burnLeft = 0;
     energy = 0;
-    // 火刚灭的一瞬间不算数：给 0.4 秒把贴在身上的赤蚀弹开，免得「刚好烧完就死」
+    // 火刚灭的一瞬间不算数：给 0.4 秒把贴在身上的终末弹开，免得「刚好烧完就死」
     graceLeft = 0.4;
     app.classList.remove('burning');
   }
@@ -1616,6 +2040,12 @@ h1{
     if (score !== shownScore) { shownScore = score; scoreVal.textContent = score; }
     const t = Math.ceil(remaining);
     if (t !== shownTime) { shownTime = t; timeVal.textContent = t; }
+    // 已过时长：让「每过 60 秒」的加成看得见
+    const el = Math.floor(runTime);
+    if (el !== shownElapsed && state === 'playing') {
+      shownElapsed = el;
+      elapsedVal.innerHTML = '已过 <b>' + el + '</b>s';
+    }
     timeFill.style.transform = 'scaleX(' + clamp(remaining / TOTAL, 0, 1).toFixed(4) + ')';
     const showCombo = combo >= 2 && state === 'playing';
     if (showCombo) {
@@ -1625,6 +2055,17 @@ h1{
     comboEl.classList.toggle('show', showCombo);
     timebar.classList.toggle('low', remaining <= 10 && state === 'playing');
 
+    // 白色光团的庇护：状态条上的文字提示
+    let blessLabel = '';
+    if (invLeft > 0) blessLabel = '庇护 · 无敌 ' + invLeft.toFixed(1) + 's';
+    if (dblLeft > 0) blessLabel = (blessLabel ? blessLabel + ' · ' : '庇护 · ') + '得分 ×2 ' + dblLeft.toFixed(1) + 's';
+    if (blessLabel !== shownBless) {
+      shownBless = blessLabel;
+      blessEl.textContent = blessLabel;
+    }
+    blessEl.classList.toggle('show', !!blessLabel && state === 'playing');
+    app.classList.toggle('blessed', invLeft > 0);
+
     // 完全燃烧能量条
     const ready = canBurn();
     if (energy !== shownEnergy) {
@@ -1632,14 +2073,16 @@ h1{
       burnFill.style.transform = 'scaleX(' + clamp(energy / BURN_MAX, 0, 1).toFixed(3) + ')';
     }
     let label;
-    if (burning) label = '完全燃烧 · ' + burnLeft.toFixed(1) + 's';
+    if (burning && stopLeft > 0) label = '时停 · ' + stopLeft.toFixed(1) + 's';
+    else if (burning && stopLeft <= 0) label = '再点一次 · 时停 ' + STOP_TIME + 's';
+    else if (burning) label = '完全燃烧 · ' + burnLeft.toFixed(1) + 's';
     else if (ready) label = '完全燃烧 · 点击发动';
     else label = '完全燃烧';
     if (label !== shownBurnLabel) { shownBurnLabel = label; burnLabel.textContent = label; }
     burnBtn.classList.toggle('on', state === 'playing');
-    burnBtn.classList.toggle('ready', ready);
+    burnBtn.classList.toggle('ready', ready || (burning && stopLeft <= 0));
     burnBtn.classList.toggle('active', burning);
-    burnBtn.setAttribute('aria-label', burning ? '完全燃烧进行中' : ready ? '完全燃烧已就绪，点击发动' : '完全燃烧能量 ' + Math.round(energy) + ' / ' + BURN_MAX);
+    burnBtn.setAttribute('aria-label', burning ? '完全燃烧进行中，再点一次可发动全场时停' : ready ? '完全燃烧已就绪，点击发动' : '完全燃烧能量 ' + Math.round(energy) + ' / ' + BURN_MAX);
   }
   function setHud(show) {
     hud.classList.toggle('on', show);
@@ -1666,15 +2109,20 @@ h1{
     resultEl.classList.remove('show');
     setHud(true);
 
-    score = 0; caught = 0; cakes = 0; kills = 0; shownScore = -1; shownTime = -1;
+    score = 0; caught = 0; cakes = 0; kills = 0; shownScore = -1; shownTime = -1; shownElapsed = -1;
+    lastScoreMilestone = 0; burnBonusPend = 0;
     combo = 0; bestCombo = 0; comboActive = 0;
     energy = 0; burning = false; burnLeft = 0; burnCount = 0;
     shownEnergy = -1; shownBurnLabel = ''; burnNotice = false;
     died = false; timeEarned = 0; dangerOn = false; graceLeft = 0;
-    app.classList.remove('burning', 'danger', 'dead', 'rush');
+    invLeft = 0; dblLeft = 0; shownBless = '';
+    stopLeft = 0; stopUsed = 0; burnTotal = 0; pendingBig = false;
+    app.classList.remove('burning', 'danger', 'dead', 'rush', 'blessed', 'stopped');
     hud.classList.remove('frozen');
     rush = 0;
     cakeTimer = rand(CAKE_GAP_MIN, CAKE_GAP_MAX);
+    whiteTimer = rand(WHITE_GAP_MIN, WHITE_GAP_MAX);
+    runTime = 0;
     fireflies.length = 0;
     sparks.length = 0;
     floats.length = 0;
@@ -1694,8 +2142,8 @@ h1{
     updateHud();
 
     coach.textContent = pointerFine
-      ? '接萤火攒能量 · 烈焰才能烧掉赤蚀 · 平常碰到就完了'
-      : '拖动光点接萤火 · 烈焰才能烧掉赤蚀 · 平常碰到就完了';
+      ? '接萤火攒能量 · 烈焰才能烧掉终末 · 平常碰到就完了'
+      : '拖动光点接萤火 · 烈焰才能烧掉终末 · 平常碰到就完了';
     coach.classList.add('show');
     clearTimeout(coachTimer);
     coachTimer = setTimeout(() => coach.classList.remove('show'), 3600);
@@ -1709,7 +2157,7 @@ h1{
       if (kills > 0) return '终末到来——\n火还没烧够，它就扑上来了。';
       return '还没来得及点燃，\n终末就到了。';
     }
-    if (timeEarned > 8) return '赤蚀一次次扑来，\n你把它们烧成了退路。';
+    if (timeEarned > 8) return '终末一次次扑来，\n你把它们烧成了退路。';
     if (n <= 0) return '萤火没有停留，\n但夜色记得你来过。';
     if (n < 15) return '你接住了萤火，\n也接住了一点微光。';
     if (n < 30) return '萤火为你聚拢，\n把夜色照得柔软。';
@@ -1727,8 +2175,10 @@ h1{
     coach.classList.remove('show');
     clearTimeout(coachTimer);
     stopBurn();
-    app.classList.remove('burning', 'danger', 'rush');
+    endTimeStop();
+    app.classList.remove('burning', 'danger', 'rush', 'blessed', 'stopped');
     hud.classList.remove('frozen');
+    invLeft = 0; dblLeft = 0;
     rush = 0;
 
     const prev = parseInt(LS.get(BEST_KEY) || '0', 10) || 0;
@@ -1742,7 +2192,6 @@ h1{
     rCaught.textContent = caught;
     rCombo.textContent = bestCombo;
     rCakes.textContent = cakes;
-    rKills.textContent = kills;
     resultLine.textContent = resultText(caught);
     resultBest.innerHTML = (isBest && score > 0)
       ? '最佳记录 <b>' + best + '</b> · <em>✦ 新纪录</em>'
@@ -1934,7 +2383,7 @@ h1{
           const reach = (burning ? 44 : 30) + f.r;
           if (dist2(player.x, player.y, f.x, f.y) <= reach * reach) collectFirefly(i);
         }
-        // 无敌 = 撞上去也能把赤蚀烧掉（伙伴：无敌状态下可以击败敌人）
+        // 无敌 = 撞上去也能把终末烧掉（伙伴：无敌状态下可以击败敌人）
         updateEnemies(dt, t);
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
@@ -1963,6 +2412,7 @@ h1{
 
       remaining = Math.max(0, (deadline - performance.now()) / 1000);
       if (remaining <= 0) { finish(); return; }
+      runTime += dt;   // 只增不减，用来判「45 秒后加压」
 
       const k = 1 - Math.exp(-dt * 15);
       player.x += (player.tx - player.x) * k;
@@ -1986,15 +2436,41 @@ h1{
         if (fireflies.length < 10) spawnCake();
         cakeTimer = rand(CAKE_GAP_MIN, CAKE_GAP_MAX);
       }
+      // 白色光团：出现概率是蛋糕卷的一半（间隔约两倍）
+      whiteTimer -= dt;
+      if (whiteTimer <= 0) {
+        if (fireflies.length < 11) spawnWhite();
+        whiteTimer = rand(WHITE_GAP_MIN, WHITE_GAP_MAX);
+      }
 
-      // 赤蚀：出现间隔随时间逐步缩短
+      // 终末：出现间隔随时间逐步缩短；45 秒后间隔再减半 = 数量翻倍
       enemyTimer -= dt;
       if (enemyTimer <= 0) {
         spawnEnemy();
-        // 双数只一起出：后期压力更大
         if (prog > 0.55 && Math.random() < 0.45 && enemies.length < ENEMY_MAX) spawnEnemy();
-        enemyTimer = enemyGap() * rand(0.85, 1.15);
+        enemyTimer = enemyGapNow() * rand(0.85, 1.15);
       }
+      // 每累计 3 次完全燃烧：放一只大型终末出来
+      if (pendingBig && state === 'playing' && runTime >= BIG_EARLIEST) {
+        pendingBig = false;
+        spawnBigEnemy();
+      }
+      // 得分每涨 500：再追加一只大型终末
+      const milestone = Math.floor(score / BIG_PER_SCORE);
+      if (milestone > lastScoreMilestone) {
+        lastScoreMilestone = milestone;
+        pendingBig = true;
+        toast('得分 ' + (milestone * BIG_PER_SCORE) + ' · 大型终末降临');
+      }
+      // 5 只普通终末靠近 → 融合成一只大型终末
+      tryFuse();
+      // 时停：全场时间暂停——倒计时不动、普通终末冻结、大型终末照常追
+      if (stopLeft > 0) {
+        deadline += dt * 1000;
+        stopLeft = Math.max(0, stopLeft - dt);
+        if (stopLeft <= 0) endTimeStop();
+      }
+      remaining = Math.max(0, (deadline - performance.now()) / 1000);
 
       if (burning) {
         burnLeft -= dt;
@@ -2004,23 +2480,34 @@ h1{
         }
       }
 
+      // 庇护计时（无敌 + 得分翻倍）
+      if (invLeft > 0) invLeft = Math.max(0, invLeft - dt);
+      if (dblLeft > 0) dblLeft = Math.max(0, dblLeft - dt);
+
       for (let i = fireflies.length - 1; i >= 0; i--) {
         const f = fireflies[i];
         if (!f.collectible) continue;
-        const reach = (burning ? 44 : 30) + f.r;
+        const reach = (burning || invLeft > 0 ? 44 : 30) + f.r;
         if (dist2(player.x, player.y, f.x, f.y) <= reach * reach) collectFirefly(i);
         if (rush > 0) break;   // 吃到蛋糕卷就切进无敌扫光
       }
 
-      // 赤蚀结算：燃烧中碰到即击碎，否则终局
+      // 终末结算：燃烧中或庇护无敌中碰到即击碎，否则终局
+      // 大型终末烧不掉（无敌），只能靠庇护无敌或时停躲开
       updateEnemies(dt, t);
       if (graceLeft > 0) graceLeft = Math.max(0, graceLeft - dt);
       for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
         if (e.dying > 0 || e.age < e.born) continue;
-        const reach = (burning ? 30 : 20) + e.r;
+        const reach = (burning || invLeft > 0 ? 30 : 20) + e.r;
         if (dist2(player.x, player.y, e.x, e.y) > reach * reach) continue;
-        if (burning) { killEnemy(i); continue; }
+        if (e.big) {
+          // 大型终末：烧不掉，撞上就死（庇护无敌或无敌扫光期间除外）
+          if (invLeft > 0 || rush > 0) continue;
+          die();
+          return;
+        }
+        if (burning || invLeft > 0) { killEnemy(i); continue; }
         if (graceLeft > 0) {
           // 火刚熄：把它弹开，不判死
           const ang = Math.atan2(e.y - player.y, e.x - player.x) || rand(0, TAU);
@@ -2032,6 +2519,10 @@ h1{
         return;
       }
 
+      // 庇护计时
+      if (invLeft > 0) invLeft = Math.max(0, invLeft - dt);
+      if (dblLeft > 0) dblLeft = Math.max(0, dblLeft - dt);
+
       const threat = enemies.some((e) => e.dying <= 0 && e.age >= e.born);
       if (threat !== dangerOn) {
         dangerOn = threat;
@@ -2040,7 +2531,7 @@ h1{
 
       if (canBurn() && !burnNotice) {
         burnNotice = true;
-        toast('能量已满 · 点「完全燃烧」烧掉赤蚀');
+        toast('能量已满 · 点「完全燃烧」烧掉终末');
       }
       updateHud();
     } else {
@@ -2097,7 +2588,7 @@ h1{
     resize();
     for (let i = 0; i < ambientCount(); i++) fireflies.push(makeAmbient());
 
-    controlHint.textContent = (pointerFine ? '移动光标' : '拖动光点') + ' · 接住流萤 · 烧掉赤蚀 · ' + TOTAL + ' 秒';
+    controlHint.textContent = (pointerFine ? '移动光标' : '拖动光点') + ' · 接住流萤';
     timeVal.textContent = TOTAL;
     muteBtn.classList.toggle('off', !Sound.enabled);
     muteBtn.setAttribute('aria-pressed', String(Sound.enabled));
@@ -2135,6 +2626,17 @@ h1{
     get playerPos() { return player; },    // 调试用
     get fireflyList() { return fireflies; }, // 调试用
     get rushing() { return rush; },
+    get invLeft() { return invLeft; },
+    get dblLeft() { return dblLeft; },
+    get runTime() { return runTime; },
+    get hardFactor() { return hardFactor(); },
+    get stopLeft() { return stopLeft; },
+    get stopUsed() { return stopUsed; },
+    get burnTotal() { return burnTotal; },
+    // 调试：直接跳到某个局内时间，用来验证「45 秒后加压」
+    debugSetRunTime(v) { runTime = v; },
+    // 调试：直接把分数设成某个值（验证里程碑）
+    setScore(v) { score = v; shownScore = -1; },
     get bgm() {
       return {
         started: BGM.started,
@@ -2148,15 +2650,16 @@ h1{
     start,
     finish,
     startBurn,
-    // 调试：把能量填满 / 立刻放一只赤蚀出来
+    // 调试：把能量填满 / 立刻放一只终末出来 / 立刻放大型终末
     fillEnergy() { energy = BURN_MAX; },
     spawnEnemy,
+    spawnBig: spawnBigEnemy,
     snapshot() {
       return {
         state, score, caught, cakes, kills, died, timeEarned,
         combo, bestCombo, remaining, energy, burning, burnCount, burnLeft, w, h, dpr,
         fireflies: fireflies.map((f) => ({ x: Math.round(f.x), y: Math.round(f.y), type: f.type, collectible: f.collectible, age: +f.age.toFixed(2), life: f.life })),
-        enemies: enemies.map((e) => ({ x: Math.round(e.x), y: Math.round(e.y), r: +e.r.toFixed(1), age: +e.age.toFixed(2), born: e.age < e.born, dying: e.dying }))
+        enemies: enemies.map((e) => ({ x: Math.round(e.x), y: Math.round(e.y), r: +e.r.toFixed(1), age: +e.age.toFixed(2), born: e.age < e.born, big: !!e.big, dying: e.dying }))
       };
     }
   };
