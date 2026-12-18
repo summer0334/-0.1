@@ -1,0 +1,2168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="流萤 · 点燃星海 —— 接住萤火、攒满能量发动「完全燃烧」，点亮这个夜晚。">
+<title>流萤 · 点燃星海</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.35' stop-color='%238ef5d0'/%3E%3Cstop offset='1' stop-color='%238ef5d0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='32' fill='url(%23g)'/%3E%3C/svg%3E">
+<style>
+:root{
+  --mint:#8ef5d0;
+  --mint-dim:rgba(142,245,208,.55);
+  --gold:#ffe6a6;
+  --flame:#ffb774;
+  --flame-dim:rgba(255,183,116,.55);
+  --ember:#ff5c57;
+  --ember-dim:rgba(255,92,87,.5);
+  --ink:#eaf7f4;
+  --ink-dim:rgba(212,236,231,.62);
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+[hidden]{display:none!important;}
+html,body{height:100%;}
+body{
+  position:fixed;inset:0;overflow:hidden;
+  background:
+    radial-gradient(1000px 700px at 80% -10%, rgba(26,82,92,.5), transparent 62%),
+    radial-gradient(900px 680px at 8% 108%, rgba(22,58,94,.45), transparent 58%),
+    radial-gradient(700px 480px at 52% 46%, rgba(28,70,58,.3), transparent 72%),
+    #04070d;
+  color:var(--ink);
+  font-family:var(--sans);
+  overscroll-behavior:none;
+  touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#app{position:fixed;inset:0;overflow:hidden;z-index:0;}
+#app::before{
+  content:"";position:absolute;inset:-22%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(closest-side at 72% 22%, rgba(64,178,156,.17), transparent),
+    radial-gradient(closest-side at 22% 82%, rgba(38,104,158,.16), transparent);
+  filter:blur(30px);
+  animation:aurora 26s ease-in-out infinite alternate;
+  will-change:transform;
+}
+#app::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(120% 100% at 50% 50%, transparent 52%, rgba(0,0,0,.55) 100%);
+}
+@keyframes aurora{
+  from{transform:translate3d(-2.5%,-1.5%,0) scale(1.04);}
+  to{transform:translate3d(2.5%,2%,0) scale(1.1);}
+}
+#stage{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;}
+
+/* ---------- 开场 ---------- */
+#intro{
+  position:fixed;inset:0;z-index:3;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;
+  padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  transition:opacity .8s ease, transform .8s ease, visibility .8s;
+}
+#intro.gone{opacity:0;transform:scale(1.03);visibility:hidden;pointer-events:none;}
+.rise{animation:rise 1s var(--d,0s) cubic-bezier(.2,.8,.25,1) backwards;}
+@keyframes rise{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.eyebrow{
+  font-size:11px;letter-spacing:.58em;text-indent:.58em;color:var(--mint-dim);
+  text-transform:uppercase;margin-bottom:20px;
+}
+h1{
+  font-family:var(--serif);font-weight:600;
+  font-size:clamp(76px,20vmin,150px);
+  letter-spacing:.16em;text-indent:.16em;line-height:1.02;
+  background:linear-gradient(180deg,#ffffff 4%,#defff4 34%,#8ff0cf 74%,#52c9a6 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:#d9fff2;
+  animation:titleGlow 5.5s ease-in-out infinite alternate;
+}
+@keyframes titleGlow{
+  from{filter:drop-shadow(0 0 22px rgba(120,255,210,.2));}
+  to{filter:drop-shadow(0 0 42px rgba(120,255,210,.38));}
+}
+.tagline{
+  font-family:var(--serif);
+  font-size:clamp(14px,2.5vmin,18px);
+  line-height:2.1;letter-spacing:.15em;
+  color:rgba(255,238,206,.86);
+  margin-top:26px;
+  text-shadow:0 0 26px rgba(255,196,120,.16);
+}
+.hint{
+  font-size:12px;letter-spacing:.16em;
+  color:rgba(200,230,224,.4);
+  margin-top:22px;
+}
+.bgmhint{margin-top:10px;font-size:10.5px;letter-spacing:.1em;color:rgba(200,230,224,.26);max-width:20em;line-height:1.6;}
+.credit{
+  position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);
+  padding:0 16px;
+  font-size:10.5px;letter-spacing:.18em;
+  color:rgba(190,220,214,.3);
+}
+.crest{
+  width:56px;height:56px;
+  margin-bottom:12px;
+  position:relative;
+}
+.crest svg{
+  width:100%;height:100%;display:block;
+  filter:drop-shadow(0 0 20px rgba(142,245,208,.28));
+  animation:crestFloat 5.5s ease-in-out infinite alternate;
+}
+@keyframes crestFloat{
+  from{transform:translateY(1px);}
+  to{transform:translateY(-4px);}
+}
+.tagline span{
+  display:block;
+  margin-top:9px;
+  font-family:var(--serif);
+  font-size:clamp(11.5px,1.8vmin,13px);
+  line-height:1.8;letter-spacing:.12em;
+  color:rgba(190,226,218,.48);
+  text-shadow:none;
+}
+.lore{
+  list-style:none;
+  display:flex;flex-wrap:wrap;justify-content:center;gap:6px;
+  margin:14px 0 0;
+}
+.lore li{
+  font-size:10px;letter-spacing:.12em;
+  padding:4px 9px;border-radius:999px;
+  border:1px solid rgba(142,245,208,.16);
+  background:rgba(8,26,26,.35);
+  color:rgba(190,232,222,.62);
+  white-space:nowrap;
+}
+.lore li:nth-child(1){border-color:rgba(255,196,120,.3);color:rgba(255,222,178,.8);background:rgba(40,22,8,.28);}
+.lore li:nth-child(2){border-color:rgba(255,226,160,.24);color:rgba(255,238,196,.75);}
+.lore li.ember{
+  border-color:rgba(255,92,87,.42);
+  color:rgba(255,186,178,.9);
+  background:rgba(46,10,12,.42);
+  box-shadow:0 0 16px rgba(255,60,60,.16) inset;
+}
+.cta{
+  margin-top:32px;
+  padding:15px 48px;
+  border:1px solid rgba(142,245,208,.48);
+  border-radius:999px;
+  background:linear-gradient(180deg, rgba(142,245,208,.16), rgba(142,245,208,.04));
+  color:#e2fff7;
+  font-family:var(--serif);
+  font-size:17px;letter-spacing:.28em;text-indent:.28em;
+  cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  box-shadow:0 0 26px rgba(120,241,205,.18), inset 0 0 20px rgba(142,245,208,.08);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  transition:transform .25s ease, box-shadow .25s ease, background .25s ease;
+}
+.cta:hover{transform:translateY(-1px);box-shadow:0 0 38px rgba(120,241,205,.3), inset 0 0 22px rgba(142,245,208,.12);}
+.cta:active{transform:scale(.96);}
+.cta:focus-visible,.ghost:focus-visible,.mute:focus-visible{outline:1px solid var(--mint);outline-offset:4px;}
+
+/* ---------- 游戏 HUD ---------- */
+#hud{
+  position:fixed;z-index:4;left:0;right:0;top:0;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  padding:calc(env(safe-area-inset-top) + 20px) 20px 0;
+  opacity:0;transition:opacity .5s ease;pointer-events:none;
+}
+#hud.on{opacity:1;}
+.stat{display:flex;flex-direction:column;gap:2px;}
+.stat-right{align-items:flex-end;}
+.stat .label{font-size:10.5px;letter-spacing:.32em;text-indent:.32em;color:rgba(200,230,224,.5);}
+.stat-right .label{text-indent:0;}
+.stat .num{
+  font-family:var(--serif);font-size:32px;line-height:1.05;color:#f2fffb;
+  font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(142,245,208,.3);
+}
+.stat-right .num{font-size:26px;}
+#timebar{
+  position:fixed;z-index:4;left:18px;right:18px;top:calc(env(safe-area-inset-top) + 6px);
+  height:2px;border-radius:2px;background:rgba(142,245,208,.12);
+  overflow:hidden;opacity:0;transition:opacity .5s;pointer-events:none;
+}
+#timebar.on{opacity:1;}
+#timebar i{
+  display:block;width:100%;height:100%;border-radius:2px;
+  background:linear-gradient(90deg,#67e3bf,#ffedb8);
+  transform-origin:left center;will-change:transform;
+}
+#timebar.low i{background:linear-gradient(90deg,#ffb187,#ff7d6c);}
+#combo{
+  position:fixed;z-index:4;left:50%;top:calc(env(safe-area-inset-top) + 80px);
+  transform:translateX(-50%) translateY(-6px);
+  font-family:var(--serif);font-size:13px;letter-spacing:.18em;color:var(--gold);
+  opacity:0;transition:opacity .25s ease, transform .25s ease;
+  pointer-events:none;white-space:nowrap;
+  text-shadow:0 0 18px rgba(255,226,160,.35);
+}
+#combo.show{opacity:1;transform:translateX(-50%);}
+#coach{
+  position:fixed;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);
+  transform:translateX(-50%) translateY(8px);
+  max-width:calc(100vw - 32px);
+  font-family:var(--serif);font-size:14px;letter-spacing:.18em;
+  color:rgba(210,245,235,.7);text-align:center;line-height:1.7;
+  opacity:0;transition:opacity .6s ease, transform .6s ease;
+  pointer-events:none;text-shadow:0 0 16px rgba(0,0,0,.6);
+}
+#coach.show{opacity:1;transform:translateX(-50%);}
+
+/* ---------- 结算 ---------- */
+#result{
+  position:fixed;inset:0;z-index:6;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:24px;overflow-y:auto;touch-action:pan-y;
+  background:radial-gradient(circle at 50% 45%, rgba(4,10,14,.35), rgba(2,5,9,.78));
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .7s ease, visibility .7s;
+}
+#result.show{opacity:1;visibility:visible;pointer-events:auto;}
+.result-card{
+  position:relative;width:min(400px,100%);
+  margin:auto;
+  padding:34px 24px 26px;
+  border-radius:26px;
+  background:linear-gradient(160deg, rgba(14,36,38,.84), rgba(6,16,22,.94));
+  border:1px solid rgba(142,245,208,.22);
+  box-shadow:0 30px 80px rgba(0,0,0,.5), inset 0 0 60px rgba(142,245,208,.05);
+  text-align:center;
+  transform:translateY(16px) scale(.97);
+  transition:transform .7s cubic-bezier(.2,.8,.25,1);
+}
+#result.show .result-card{transform:none;}
+.result-kicker{font-size:10px;letter-spacing:.5em;text-indent:.5em;color:var(--mint-dim);}
+#result h2{
+  margin-top:10px;
+  font-family:var(--serif);font-weight:600;
+  font-size:30px;letter-spacing:.2em;text-indent:.2em;
+  color:#f0fffb;text-shadow:0 0 26px rgba(142,245,208,.25);
+}
+.result-line{
+  min-height:44px;
+  margin:14px 0 22px;
+  font-family:var(--serif);font-size:13.5px;line-height:2;letter-spacing:.08em;
+  color:var(--ink-dim);
+  white-space:pre-line;
+}
+.result-stats{
+  display:flex;justify-content:center;gap:20px;
+  padding-top:20px;border-top:1px solid rgba(142,245,208,.1);
+}
+.rs{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;}
+.rv{font-family:var(--serif);font-size:30px;line-height:1;color:#f4fffc;font-variant-numeric:tabular-nums;}
+.rl{font-size:10px;letter-spacing:.12em;color:rgba(200,230,224,.5);white-space:nowrap;}
+@media (max-width:380px){
+  .result-stats{gap:9px;}
+  .rv{font-size:25px;}
+  .rl{font-size:9.5px;letter-spacing:.05em;}
+}
+.result-best{margin-top:18px;font-size:11.5px;letter-spacing:.12em;color:rgba(200,230,224,.45);}
+.result-best b{font-family:var(--serif);font-size:14px;color:rgba(255,238,188,.9);}
+.result-best em{font-style:normal;color:var(--gold);}
+.result-actions{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:24px;}
+.result-actions .cta{margin-top:0;padding:13px 30px;font-size:15px;}
+.ghost{
+  padding:12px 22px;border-radius:999px;
+  border:1px solid rgba(142,245,208,.22);
+  background:transparent;color:rgba(214,244,238,.72);
+  font-family:var(--sans);font-size:13.5px;letter-spacing:.1em;
+  cursor:pointer;-webkit-appearance:none;appearance:none;
+  transition:border-color .25s, color .25s, background .25s;
+}
+.ghost:hover{border-color:rgba(142,245,208,.5);color:#e6fff8;background:rgba(142,245,208,.06);}
+.nfclink{
+  margin-top:12px;padding:6px 10px;
+  border:none;background:none;
+  font-family:var(--sans);font-size:11.5px;letter-spacing:.14em;
+  color:rgba(190,230,220,.4);cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  transition:color .25s;
+}
+.nfclink:hover{color:rgba(214,255,245,.82);}
+#intro .nfclink{margin-top:14px;}
+#result .nfclink{margin-top:6px;}
+
+/* ---------- 赤蚀（红色敌人）警示 ---------- */
+#danger{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    radial-gradient(120% 100% at 50% 50%, transparent 46%, rgba(255,40,48,.14) 78%, rgba(255,26,38,.3) 100%),
+    radial-gradient(60% 44% at 50% 100%, rgba(255,60,60,.12), transparent 68%);
+  opacity:0;transition:opacity .45s ease;
+}
+#app.danger #danger{opacity:1;animation:dangerPulse 1.15s ease-in-out infinite;}
+@keyframes dangerPulse{
+  0%,100%{opacity:.65;}
+  50%{opacity:1;}
+}
+#app.dead #burnGlow{opacity:0;}
+#app.dead::before{animation:none;opacity:.4;}
+
+/* ---------- 拾取蛋糕卷：时间暂停 · 无敌扫光 ---------- */
+#rushGlow{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    radial-gradient(70% 60% at 50% 50%, rgba(255,214,150,.16), transparent 64%),
+    radial-gradient(110% 90% at 50% 50%, transparent 52%, rgba(255,236,190,.1) 88%, rgba(255,226,160,.2) 100%);
+  opacity:0;transition:opacity .3s ease;
+}
+#app.rush #rushGlow{opacity:1;}
+#hud.frozen .stat-right .num{color:#ffe7b4;text-shadow:0 0 26px rgba(255,214,150,.55);}
+
+/* ---------- 完全燃烧 ---------- */
+#burnGlow{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    radial-gradient(60% 50% at 50% 62%, rgba(255,168,96,.2), transparent 62%),
+    radial-gradient(90% 80% at 50% 100%, rgba(255,120,60,.14), transparent 70%);
+  opacity:0;transition:opacity .6s ease;
+}
+#app.burning #burnGlow{opacity:1;}
+.burn{
+  position:fixed;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);
+  transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  width:min(232px,58vw);
+  padding:10px 18px 9px;
+  border-radius:999px;
+  border:1px solid rgba(142,245,208,.2);
+  background:rgba(6,20,20,.42);
+  color:rgba(214,244,238,.66);
+  font-family:var(--serif);font-size:11.5px;letter-spacing:.16em;text-indent:.16em;
+  cursor:default;-webkit-appearance:none;appearance:none;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .4s ease, visibility .4s, border-color .3s, color .3s, box-shadow .3s;
+  touch-action:manipulation;
+}
+.burn.on{opacity:1;visibility:visible;}
+.burn.ready,.burn.active{pointer-events:auto;}
+.burn .burn-bar{width:100%;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;}
+.burn .burn-bar i{
+  display:block;width:100%;height:100%;border-radius:3px;
+  background:linear-gradient(90deg,#8ef5d0,#ffe6a6,#ff9d5c);
+  transform-origin:left center;transform:scaleX(0);will-change:transform;
+}
+.burn.ready{
+  cursor:pointer;border-color:rgba(255,196,120,.62);color:#fff0d4;
+  background:rgba(46,22,8,.5);
+  box-shadow:0 0 30px rgba(255,170,90,.35), inset 0 0 22px rgba(255,180,100,.12);
+  animation:burnPulse 1.3s ease-in-out infinite;
+}
+.burn.active{
+  border-color:rgba(255,196,120,.5);color:#ffe6c2;background:rgba(50,24,8,.55);
+  box-shadow:0 0 34px rgba(255,150,70,.4);
+}
+.burn.ready .burn-bar i{background:linear-gradient(90deg,#ffe6a6,#ff9d5c);}
+@keyframes burnPulse{
+  0%,100%{box-shadow:0 0 22px rgba(255,170,90,.28), inset 0 0 18px rgba(255,180,100,.1);}
+  50%{box-shadow:0 0 42px rgba(255,170,90,.55), inset 0 0 26px rgba(255,180,100,.18);}
+}
+
+/* ---------- 音效按钮 / 提示 ---------- */
+.mute{
+  position:fixed;z-index:7;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);
+  width:42px;height:42px;border-radius:50%;
+  border:1px solid rgba(142,245,208,.25);
+  background:rgba(6,20,20,.45);color:rgba(210,248,238,.75);
+  display:grid;place-items:center;cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  transition:border-color .25s, color .25s;
+}
+.mute:hover{border-color:rgba(142,245,208,.5);color:#e6fff8;}
+.mute svg{width:20px;height:20px;}
+.mute .slash{display:none;}
+.mute.off .wave{display:none;}
+.mute.off .slash{display:block;}
+.mute.off{color:rgba(160,190,186,.5);}
+#toast{
+  position:fixed;z-index:10;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);
+  transform:translateX(-50%) translateY(10px);
+  padding:9px 18px;border-radius:999px;
+  background:rgba(8,24,22,.88);border:1px solid rgba(142,245,208,.25);
+  font-size:12.5px;letter-spacing:.08em;color:#d9fff4;
+  opacity:0;transition:opacity .35s ease, transform .35s ease;
+  pointer-events:none;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis;
+}
+#toast.show{opacity:1;transform:translateX(-50%);}
+
+/* ---------- NFC 写入面板 ---------- */
+#nfcModal{
+  position:fixed;inset:0;z-index:9;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:24px;overflow-y:auto;touch-action:pan-y;
+  background:radial-gradient(circle at 50% 45%, rgba(4,10,14,.55), rgba(2,5,9,.88));
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .45s ease, visibility .45s;
+}
+#nfcModal.show{opacity:1;visibility:visible;pointer-events:auto;}
+.nfc-card{
+  width:min(360px,100%);
+  margin:auto;
+  padding:32px 24px 24px;
+  border-radius:26px;
+  background:linear-gradient(160deg, rgba(14,36,38,.92), rgba(6,16,22,.96));
+  border:1px solid rgba(142,245,208,.22);
+  box-shadow:0 30px 80px rgba(0,0,0,.5), inset 0 0 60px rgba(142,245,208,.05);
+  text-align:center;
+  transform:translateY(14px) scale(.97);
+  transition:transform .45s cubic-bezier(.2,.8,.25,1);
+}
+#nfcModal.show .nfc-card{transform:none;}
+.nfc-card h2{
+  margin-top:10px;
+  font-family:var(--serif);font-weight:600;
+  font-size:25px;letter-spacing:.16em;text-indent:.16em;
+  color:#f0fffb;text-shadow:0 0 26px rgba(142,245,208,.25);
+}
+.nfc-desc{
+  min-height:52px;margin:14px 0 4px;
+  font-family:var(--serif);font-size:13px;line-height:1.9;letter-spacing:.05em;
+  color:var(--ink-dim);white-space:pre-line;
+}
+.nfc-sub{min-height:18px;font-family:var(--sans);font-size:11.5px;letter-spacing:.08em;color:rgba(200,230,224,.55);line-height:1.6;}
+.nfc-url{display:flex;gap:8px;margin:12px 0 2px;}
+.nfc-url[hidden]{display:none;}
+.nfc-url input{
+  flex:1;min-width:0;padding:10px 11px;border-radius:10px;
+  border:1px solid rgba(142,245,208,.2);background:rgba(4,14,16,.7);
+  color:#d6f4ec;font-size:11.5px;font-family:var(--sans);
+  outline:none;user-select:text;-webkit-user-select:text;
+}
+.nfc-url input:focus{border-color:rgba(142,245,208,.5);}
+.nfc-url .ghost{padding:9px 12px;font-size:12px;letter-spacing:.04em;flex:none;}
+.nfc-rings{position:relative;width:100px;height:100px;margin:2px auto 12px;pointer-events:none;}
+.nfc-rings span{
+  position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;
+  border-radius:50%;border:1px solid rgba(142,245,208,.55);opacity:0;
+}
+.nfc-rings.writing span{animation:nfcRipple 2.5s ease-out infinite;}
+.nfc-rings.writing span:nth-child(2){animation-delay:.83s;}
+.nfc-rings.writing span:nth-child(3){animation-delay:1.66s;}
+.nfc-rings.done span{opacity:1;border-color:rgba(255,226,160,.35);}
+.nfc-rings.done span:nth-child(1){width:18px;height:18px;margin:-9px;}
+.nfc-rings.done span:nth-child(2){width:46px;height:46px;margin:-23px;}
+.nfc-rings.done span:nth-child(3){width:76px;height:76px;margin:-38px;}
+.nfc-rings.fail span{opacity:1;border-color:rgba(255,150,130,.28);}
+.nfc-rings.fail span:nth-child(1){width:18px;height:18px;margin:-9px;}
+.nfc-rings.fail span:nth-child(2){width:46px;height:46px;margin:-23px;}
+.nfc-rings.fail span:nth-child(3){width:76px;height:76px;margin:-38px;}
+.nfc-rings::after{
+  content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;
+  border-radius:50%;background:#eafff8;
+  box-shadow:0 0 18px rgba(142,245,208,.9);
+}
+.nfc-rings.done::after{background:#fff0c4;box-shadow:0 0 22px rgba(255,226,160,.95);}
+.nfc-rings.fail::after{background:#ffb3a3;box-shadow:0 0 18px rgba(255,140,120,.8);}
+@keyframes nfcRipple{
+  0%{width:18px;height:18px;margin:-9px;opacity:.9;}
+  70%{opacity:.18;}
+  100%{width:96px;height:96px;margin:-48px;opacity:0;}
+}
+
+@media (max-height:680px){
+  .eyebrow{margin-bottom:14px;}
+  .tagline{margin-top:18px;}
+  .cta{margin-top:30px;padding:13px 42px;}
+  .credit{display:none;}
+  .result-card{padding-top:26px;}
+  .result-line{margin:10px 0 16px;min-height:36px;}
+}
+@media (max-height:460px){
+  .crest,.lore{display:none;}
+  .tagline span{display:none;}
+  .tagline{margin-top:12px;line-height:1.8;}
+}
+@media (max-height:620px){
+  #intro .eyebrow{margin-bottom:10px;}
+  #intro .tagline{margin-top:12px;line-height:1.8;}
+  #intro .cta{margin-top:22px;}
+  #intro .hint{margin-top:12px;}
+  #intro .nfclink{margin-top:6px;}
+  h1{font-size:clamp(60px,17vmin,108px);}
+  .result-card{padding:20px 18px 16px;}
+  #result h2{font-size:23px;margin-top:6px;}
+  .result-line{min-height:0;margin:6px 0 12px;line-height:1.7;}
+  .result-stats{padding-top:12px;gap:18px;}
+  .rv{font-size:26px;}
+  .result-best{margin-top:10px;}
+  .result-actions{margin-top:12px;}
+  .nfc-rings{display:none;}
+  .nfc-card{padding:20px 18px 16px;}
+  .nfc-card h2{font-size:21px;}
+  .nfc-desc{margin:10px 0 2px;min-height:0;}
+  #nfcModal .result-actions{margin-top:14px;}
+}
+@media (prefers-reduced-motion:reduce){
+  #app::before{animation:none;}
+  h1{animation:none;}
+  .rise{animation-duration:.01s;}
+  .result-card{transition:none;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div id="rushGlow" aria-hidden="true"></div>
+  <div id="danger" aria-hidden="true"></div>
+  <div id="burnGlow" aria-hidden="true"></div>
+
+  <header id="hud" aria-hidden="true">
+    <div class="stat">
+      <span class="label">得分</span>
+      <span class="num" id="scoreVal">0</span>
+    </div>
+    <div class="stat stat-right">
+      <span class="label">时间</span>
+      <span class="num" id="timeVal">60</span>
+    </div>
+  </header>
+  <div id="timebar" aria-hidden="true"><i id="timeFill"></i></div>
+  <div id="combo" aria-hidden="true"></div>
+
+  <section id="intro" aria-label="开场">
+    <div class="crest rise" style="--d:.06s" aria-hidden="true">
+      <svg viewBox="0 0 96 96" fill="none">
+        <defs>
+          <linearGradient id="crestG" x1="18" y1="10" x2="78" y2="86" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#fff3d2"/><stop offset=".5" stop-color="#8ef5d0"/><stop offset="1" stop-color="#ff9d5c"/>
+          </linearGradient>
+        </defs>
+        <circle cx="48" cy="48" r="40" stroke="rgba(142,245,208,.16)"/>
+        <circle cx="48" cy="48" r="47" stroke="rgba(142,245,208,.08)" stroke-dasharray="2 6"/>
+        <path d="M48 18c2.4 9.6 8.6 15.8 18.2 18.2C56.6 38.6 50.4 44.8 48 54.4 45.6 44.8 39.4 38.6 29.8 36.2 39.4 33.8 45.6 27.6 48 18Z" fill="url(#crestG)" opacity=".9"/>
+        <path d="M66 48c1.2 4.6 4 7.4 8.6 8.6-4.6 1.2-7.4 4-8.6 8.6-1.2-4.6-4-7.4-8.6-8.6 4.6-1.2 7.4-4 8.6-8.6Z" fill="#ffe6a6" opacity=".9"/>
+        <path d="M30 58c1 3.6 3.2 5.8 6.8 6.8-3.6 1-5.8 3.2-6.8 6.8-1-3.6-3.2-5.8-6.8-6.8 3.6-1 5.8-3.2 6.8-6.8Z" fill="#8ef5d0" opacity=".75"/>
+        <circle cx="48" cy="74" r="1.6" fill="#fff3d2"/>
+      </svg>
+    </div>
+    <p class="eyebrow rise" style="--d:.12s">FIREFLY · 点燃星海</p>
+    <div class="title-wrap rise" style="--d:.22s"><h1>流萤</h1></div>
+    <p class="tagline rise" style="--d:.46s">群星沉睡的夜里，<br>有些光，正在等你找回。<span>「逐火的少女 正是为你而来」</span></p>
+    <button id="startBtn" class="cta rise" style="--d:.7s" type="button">触碰萤火</button>
+    <p class="hint rise" id="controlHint" style="--d:.9s">拖动光点 · 接住流萤 · 60 秒</p>
+    <p class="hint bgmhint rise" style="--d:.96s">音乐：把《使一颗心免于哀伤》放成同目录的 bgm.mp3 就会自动播</p>
+    <button id="nfcBtn" class="nfclink rise" style="--d:1.02s" type="button">把这一页写进 NFC 标签</button>
+    <p class="credit rise" style="--d:1.14s">致敬《崩坏：星穹铁道》中的流萤 · 非官方同人作品</p>
+  </section>
+
+  <section id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="result-card">
+      <p class="result-kicker" id="resultKicker">THE NIGHT ENDS</p>
+      <h2 id="resultTitle">星夜将尽</h2>
+      <p class="result-line" id="resultLine"></p>
+      <div class="result-stats">
+        <div class="rs"><span class="rv" id="rScore">0</span><span class="rl">得分</span></div>
+        <div class="rs"><span class="rv" id="rCaught">0</span><span class="rl">接住萤火</span></div>
+        <div class="rs"><span class="rv" id="rKills">0</span><span class="rl">烧掉赤蚀</span></div>
+        <div class="rs"><span class="rv" id="rCombo">0</span><span class="rl">最高连击</span></div>
+        <div class="rs"><span class="rv" id="rCakes">0</span><span class="rl">蛋糕卷</span></div>
+      </div>
+      <p class="result-best" id="resultBest"></p>
+      <div class="result-actions">
+        <button id="againBtn" class="cta" type="button">再追一次</button>
+        <button id="shareBtn" class="ghost" type="button">分享这一夜</button>
+      </div>
+      <button id="nfcBtn2" class="nfclink" type="button">把这一页写进 NFC 标签</button>
+    </div>
+  </section>
+
+  <section id="nfcModal" role="dialog" aria-modal="true" aria-labelledby="nfcTitle">
+    <div class="nfc-card">
+      <p class="result-kicker">NFC</p>
+      <h2 id="nfcTitle">写入 NFC 标签</h2>
+      <p class="nfc-desc" id="nfcDesc"></p>
+      <div class="nfc-rings" id="nfcRings" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="nfc-sub" id="nfcStatus"></p>
+      <div class="nfc-url" id="nfcUrlWrap" hidden>
+        <input id="nfcUrl" type="text" readonly aria-label="当前页面链接">
+        <button id="nfcCopyBtn" class="ghost" type="button">复制链接</button>
+      </div>
+      <div class="result-actions">
+        <button id="nfcWriteBtn" class="cta" type="button">开始写入</button>
+        <button id="nfcCloseBtn" class="ghost" type="button">关闭</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="coach" aria-hidden="true">拖动光点，接住流萤</div>
+  <button id="burnBtn" class="burn" type="button" aria-label="完全燃烧能量条">
+    <span id="burnLabel">完全燃烧</span>
+    <span class="burn-bar" aria-hidden="true"><i id="burnFill"></i></span>
+  </button>
+  <button id="muteBtn" class="mute" type="button" aria-label="关闭音效" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9.6h3.1L11.4 6v12l-4.3-3.6H4z"/>
+      <g class="wave">
+        <path d="M14.4 9.2a4 4 0 0 1 0 5.6"/>
+        <path d="M16.8 7a7.3 7.3 0 0 1 0 10"/>
+      </g>
+      <path class="slash" d="M4.6 4.6l14.8 14.8"/>
+    </svg>
+  </button>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+   *  流萤 · 点燃星海
+   *  一个单文件、零依赖的触屏小游戏。
+   *  NFC 标签里写入本页面托管的 URL，碰一下即可开始。
+   * ========================================================= */
+
+  // ---------- 小工具 ----------
+  const TAU = Math.PI * 2;
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function dist2(ax, ay, bx, by) { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+  // roundRect 兼容封装（老版本移动浏览器没有原生 roundRect）
+  function rr(c, x, y, ww, hh, r) {
+    const rad = Math.min(r, ww / 2, hh / 2);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + ww, y, x + ww, y + hh, rad);
+    c.arcTo(x + ww, y + hh, x, y + hh, rad);
+    c.arcTo(x, y + hh, x, y, rad);
+    c.arcTo(x, y, x + ww, y, rad);
+    c.closePath();
+  }
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- DOM ----------
+  const app = $('app');
+  const canvas = $('stage');
+  const ctx = canvas.getContext('2d');
+  const intro = $('intro');
+  const hud = $('hud');
+  const timebar = $('timebar');
+  const timeFill = $('timeFill');
+  const scoreVal = $('scoreVal');
+  const timeVal = $('timeVal');
+  const comboEl = $('combo');
+  const coach = $('coach');
+  const controlHint = $('controlHint');
+  const resultEl = $('result');
+  const resultLine = $('resultLine');
+  const resultBest = $('resultBest');
+  const resultTitle = $('resultTitle');
+  const resultKicker = $('resultKicker');
+  const rScore = $('rScore');
+  const rCaught = $('rCaught');
+  const rCombo = $('rCombo');
+  const rCakes = $('rCakes');
+  const rKills = $('rKills');
+  const startBtn = $('startBtn');
+  const againBtn = $('againBtn');
+  const shareBtn = $('shareBtn');
+  const muteBtn = $('muteBtn');
+  const toastEl = $('toast');
+  const nfcBtns = [$('nfcBtn'), $('nfcBtn2')];
+  const nfcModal = $('nfcModal');
+  const nfcDesc = $('nfcDesc');
+  const nfcStatus = $('nfcStatus');
+  const nfcRings = $('nfcRings');
+  const nfcUrlWrap = $('nfcUrlWrap');
+  const nfcUrl = $('nfcUrl');
+  const nfcWriteBtn = $('nfcWriteBtn');
+  const nfcCopyBtn = $('nfcCopyBtn');
+  const nfcCloseBtn = $('nfcCloseBtn');
+  const burnBtn = $('burnBtn');
+  const burnFill = $('burnFill');
+  const burnLabel = $('burnLabel');
+
+  // ---------- 配置 / 本地存储 ----------
+  const params = new URLSearchParams(location.search);
+  const TOTAL = clamp(parseInt(params.get('sec'), 10) || 60, 5, 300);
+  const BEST_KEY = 'firefly.best';
+  const SOUND_KEY = 'firefly.sound';
+  const BURN_MAX = 100;
+  const BURN_TIME = 5;            // 完全燃烧持续时间（原来 8 秒，按伙伴要求缩短）
+  // ---- 赤蚀（红色敌人）：只有完全燃烧时才能击碎，否则碰到即终局 ----
+  const ENEMY_FIRST = 6.0;        // 第一只赤蚀出现的秒数
+  const ENEMY_GAP_START = 5.4;    // 开局两只之间的间隔
+  const ENEMY_GAP_END = 2.6;      // 最紧张时的间隔（因为赤蚀不消失，收紧得比原来缓）
+  const ENEMY_SPEED_START = 22;   // 开局移动速度 px/s
+  const ENEMY_SPEED_END = 58;     // 后期移动速度 px/s
+  const ENEMY_MAX = 60;           // 安全上限（正常一局到不了，等于「不会消失」）
+  const ENEMY_BORN = 0.9;         // 显形预警时长（这段时间不致命）
+  const BONUS_MIN = 0.1;          // 击碎一只夺回的最少时间
+  const BONUS_MAX = 1.0;          // 最多时间
+  const SCORE_TIME = 0.2;         // 每得一次分换回的时间（秒）
+  const RUSH_BURN = 5;            // 吃蛋糕卷的无敌扫光附赠的完全燃烧秒数（扫完才开始计时）
+  // 背景音乐：同目录有这些文件就直接用，没有就现场合成
+  const BGM_FILES = [
+    '使一颗心免于哀伤.mp3',
+    '使一颗心免于哀伤.m4a',
+    '使一颗心免于哀伤.ogg',
+    'bgm.mp3',
+    'bgm.m4a'
+  ];
+  // ---- 拾取蛋糕卷：时间暂停 → 自动扫光所有光点 → 回到原位 ----
+  const RUSH_SPEED = 1750;        // 扫光时的飞行速度 px/s
+  const RUSH_MAX = 3.4;           // 最长扫光时长，防止极端路线拖太久
+  const CAKE_GAP_MIN = 16;        // 蛋糕卷出现间隔（原来 9~14 秒，按伙伴要求降低频率）
+  const CAKE_GAP_MAX = 24;
+  const CAKE_ENERGY = 24;         // 蛋糕卷补充的燃烧能量（原来 30）
+  const CAKE_SCORE = 1;           // 蛋糕卷基础分（原来 2）
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const pointerFine = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+
+  // ---------- 游戏状态 ----------
+  let state = 'intro';           // intro | playing | result
+  let w = 0, h = 0, dpr = 1;
+
+  let stars = [];
+  let fireflies = [];
+  let sparks = [];
+  let floats = [];
+  let enemies = [];
+
+  let score = 0, caught = 0, cakes = 0, kills = 0;
+  let shownScore = -1, shownTime = -1;
+  let combo = 0, bestCombo = 0, comboActive = 0;
+  let deadline = 0, remaining = 0, hiddenAt = 0;
+  let spawnTimer = 0;
+  let energy = 0, burning = false, burnLeft = 0, burnCount = 0;
+  let cakeTimer = 0, shownEnergy = -1, shownBurnLabel = '';
+  let burnNotice = false;
+  let enemyTimer = 0, died = false, timeEarned = 0, dangerOn = false, deathSeq = 0, graceLeft = 0;
+  // 拾取蛋糕卷的无敌扫光：rush > 0 表示正在飞，rushFrom 记录出发时的位置
+  let rush = 0, rushFrom = { x: 0, y: 0 };
+  let lastTime = 0;
+
+  const player = { x: 0, y: 0, tx: 0, ty: 0, trail: [] };
+
+  // ---------- 发光精灵（离屏预渲染，省性能） ----------
+  function makeGlow(r, g, b) {
+    const s = 96;
+    const c = document.createElement('canvas');
+    c.width = c.height = s;
+    const x = c.getContext('2d');
+    const grd = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    grd.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',0.95)');
+    grd.addColorStop(0.22, 'rgba(' + r + ',' + g + ',' + b + ',0.5)');
+    grd.addColorStop(0.5, 'rgba(' + r + ',' + g + ',' + b + ',0.14)');
+    grd.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)');
+    x.fillStyle = grd;
+    x.fillRect(0, 0, s, s);
+    return c;
+  }
+  const GLOW = {
+    mint: makeGlow(126, 246, 208),
+    gold: makeGlow(255, 222, 140),
+    cake: makeGlow(255, 198, 122),
+    flame: makeGlow(255, 150, 84),
+    player: makeGlow(150, 255, 226),
+    ember: makeGlow(255, 62, 54),
+    emberCore: makeGlow(255, 34, 30)
+  };
+
+  // ---------- 音效（WebAudio 合成，无外部文件） ----------
+  const Sound = {
+    ctx: null,
+    master: null,
+    enabled: LS.get(SOUND_KEY) !== '0',
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.55;
+        this.master.connect(this.ctx.destination);
+      } catch (e) { this.ctx = null; }
+    },
+    resume() {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        try {
+          const p = this.ctx.resume();
+          if (p && p.catch) p.catch(() => {});
+        } catch (e) {}
+      }
+    },
+    tone(freq, dur, type, vol, delay, freqEnd) {
+      if (!this.ctx || !this.enabled) return;
+      try {
+        const t0 = this.ctx.currentTime + (delay || 0);
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t0);
+        if (freqEnd) o.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + dur);
+        g.gain.setValueAtTime(0, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g);
+        g.connect(this.master);
+        o.start(t0);
+        o.stop(t0 + dur + 0.06);
+      } catch (e) {}
+    },
+    collect(comboN, gold) {
+      const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31];
+      const step = Math.min(Math.max(comboN - 1, 0), scale.length - 1);
+      const base = gold ? 783.99 : 523.25;
+      const f = base * Math.pow(2, (scale[step] + (gold ? 7 : 0)) / 12);
+      this.tone(f, 0.18, 'sine', 0.16);
+      this.tone(f * 2, 0.1, 'sine', 0.045);
+      if (gold) this.tone(f * 1.5, 0.26, 'triangle', 0.06, 0.02);
+    },
+    start() {
+      this.tone(523.25, 0.28, 'sine', 0.1);
+      this.tone(783.99, 0.4, 'sine', 0.08, 0.09);
+    },
+    burn() {
+      this.tone(220, 0.5, 'sawtooth', 0.07, 0, 660);
+      this.tone(660, 0.5, 'sine', 0.11, 0.12, 1320);
+      this.tone(990, 0.7, 'triangle', 0.08, 0.3);
+    },
+    finish() {
+      this.tone(783.99, 0.5, 'sine', 0.09);
+      this.tone(587.33, 0.5, 'sine', 0.08, 0.16);
+      this.tone(391.995, 0.8, 'sine', 0.09, 0.34);
+    },
+    kill() {
+      this.tone(320, 0.22, 'sawtooth', 0.06, 0, 120);
+      this.tone(880, 0.3, 'triangle', 0.09, 0.05, 1320);
+      this.tone(1320, 0.24, 'sine', 0.05, 0.14);
+    },
+    denied() {
+      this.tone(180, 0.16, 'square', 0.04, 0, 120);
+    },
+    dead() {
+      this.tone(220, 0.7, 'sawtooth', 0.09, 0, 60);
+      this.tone(146.83, 0.9, 'sine', 0.1, 0.1, 55);
+      this.tone(98, 1.3, 'triangle', 0.07, 0.28, 44);
+    }
+  };
+
+  // ---------- 背景音乐 ----------
+  // 伙伴要《使一颗心免于哀伤》。版权曲不能塞进仓库，所以：
+  //   ① 同目录放了「使一颗心免于哀伤.mp3」（或 bgm.mp3）就自动播放它；
+  //   ② 没放文件时用 WebAudio 现合成一段同调的钢琴小曲兜底。
+  const BGM = {
+    el: null,
+    gain: null,
+    src: null,
+    usingFile: false,
+    started: false,
+    timer: 0,
+    note: 0,
+    loud: 0.34,
+    init() {
+      if (this.started) return;
+      this.started = true;
+      // 主音量（不管走哪条路都经过它）
+      Sound.init();
+      if (!Sound.ctx) { this.started = false; return; }
+      this.gain = Sound.ctx.createGain();
+      this.gain.gain.value = Sound.enabled ? 0.5 : 0;
+      this.gain.connect(Sound.master);
+      this.tryFile(0);
+    },
+    // 依次试 BGM_FILES，找到能播放的就用它
+    tryFile(i) {
+      if (i >= BGM_FILES.length) { this.synth(); return; }
+      const name = BGM_FILES[i];
+      const url = encodeURI(name);
+      const probe = new Audio();
+      probe.preload = 'auto';
+      probe.src = url;
+      probe.addEventListener('canplay', () => {
+        this.el = probe;
+        this.usingFile = true;
+        this.src = probe.src;
+        probe.loop = true;
+        probe.volume = this.loud;
+        this.playFile();
+      }, { once: true });
+      probe.addEventListener('error', () => { this.tryFile(i + 1); }, { once: true });
+      try { probe.load(); } catch (e) { this.tryFile(i + 1); }
+    },
+    playFile() {
+      if (!this.el) return;
+      const p = this.el.play();
+      if (p && p.catch) p.catch(() => { /* 等用户手势后再试 */ });
+    },
+    // 没文件时：合成一段温柔的钢琴琶音（A 小调，慢慢来）
+    synth() {
+      if (!Sound.ctx || !this.gain) return;
+      this.usingFile = false;
+      this.gain.gain.value = 0.5;
+      const ctxA = Sound.ctx;
+      // A 小调琶音循环：Am - F - C - G
+      const chords = [
+        [440.00, 523.25, 659.25, 880.00],
+        [349.23, 440.00, 523.25, 698.46],
+        [523.25, 659.25, 783.99, 1046.50],
+        [392.00, 493.88, 587.33, 783.99]
+      ];
+      const arp = [0, 2, 1, 3, 2, 0, 1, 2];
+      const beat = 0.42;
+      const total = chords.length * 8 * beat;
+      const schedule = () => {
+        this.timer = 0;
+        if (!Sound.enabled) { this.timer = setTimeout(schedule, 1000); return; }
+        const t0 = ctxA.currentTime + 0.05;
+        for (let bar = 0; bar < chords.length; bar++) {
+          const chord = chords[bar];
+          for (let k = 0; k < 8; k++) {
+            const f = chord[arp[k]];
+            const at = t0 + (bar * 8 + k) * beat;
+            this.pluck(f, at, 1.6, 0.16);
+            if (k === 0) this.pluck(chord[0] / 2, at, 2.6, 0.13);
+          }
+        }
+        this.timer = setTimeout(schedule, (total - 0.6) * 1000);
+      };
+      schedule();
+    },
+    pluck(freq, at, dur, vol) {
+      const c = Sound.ctx;
+      if (!c) return;
+      try {
+        const o = c.createOscillator();
+        const o2 = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'sine'; o2.type = 'triangle';
+        o.frequency.value = freq;
+        o2.frequency.value = freq * 2.002;
+        const g2 = c.createGain(); g2.gain.value = 0.22;
+        o2.connect(g2); g2.connect(g);
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(vol, at + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+        o.connect(g);
+        g.connect(this.gain);
+        o.start(at); o.stop(at + dur + 0.05);
+        o2.start(at); o2.stop(at + dur + 0.05);
+      } catch (e) {}
+    },
+    setEnabled(on) {
+      this.loud = on ? 0.34 : 0;
+      if (this.gain) this.gain.gain.value = on ? 0.5 : 0;
+      if (this.el) this.el.volume = this.loud;
+      if (!on && this.el) { try { this.el.pause(); } catch (e) {} }
+      if (on && this.el) this.playFile();
+      // 合成曲：关掉就是静音，开着要让循环继续排（防止之前那段被掐掉）
+      if (on && !this.usingFile && this.started && !this.timer) this.synth();
+    },
+    start() {
+      if (!Sound.enabled) return;
+      this.init();
+      if (this.el) this.playFile();
+    }
+  };
+
+  // ---------- 尺寸 / 星空 ----------
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildStars();
+    if (state === 'playing') {
+      player.tx = clamp(player.tx, 0, w);
+      player.ty = clamp(player.ty, 0, h);
+      player.x = clamp(player.x, 0, w - 1);
+      player.y = clamp(player.y, 0, h - 1);
+    }
+  }
+  function buildStars() {
+    const n = clamp(Math.round((w * h) / 4600), 40, 180);
+    stars = [];
+    for (let i = 0; i < n; i++) {
+      stars.push({
+        x: rand(0, w), y: rand(0, h), r: rand(0.35, 1.35),
+        phase: rand(0, TAU), speed: rand(0.4, 1.8), base: rand(0.18, 0.72)
+      });
+    }
+  }
+  function drawStars(t) {
+    ctx.fillStyle = '#dff7f1';
+    for (const s of stars) {
+      ctx.globalAlpha = s.base * (0.55 + 0.45 * Math.sin(s.phase + t * s.speed));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- 萤火虫 ----------
+  function ambientCount() {
+    return clamp(Math.round((w * h) / 14500), 10, 40);
+  }
+  function makeAmbient() {
+    return {
+      x: rand(0, w), y: rand(0, h),
+      vx: rand(-16, 16), vy: rand(-11, 11),
+      phase: rand(0, TAU), pulse: rand(0.7, 1.5),
+      r: rand(2.2, 4.6), alpha: rand(0.28, 0.75),
+      type: Math.random() < 0.16 ? 'gold' : 'mint',
+      collectible: false, age: 0, life: Infinity, fade: 1
+    };
+  }
+  function spawnGameFirefly() {
+    if (fireflies.length >= 9) return;
+    let x = 0, y = 0, ok = false;
+    for (let tries = 0; tries < 24 && !ok; tries++) {
+      x = rand(42, Math.max(43, w - 42));
+      y = rand(96, Math.max(97, h - 84));
+      ok = true;
+      if (dist2(x, y, player.x, player.y) < 95 * 95) ok = false;
+      if (ok) {
+        for (const f of fireflies) {
+          if (dist2(x, y, f.x, f.y) < 58 * 58) { ok = false; break; }
+        }
+      }
+    }
+    const goldChance = burning ? 0.28 : 0.15;
+    const gold = Math.random() < goldChance;
+    fireflies.push({
+      x, y,
+      vx: rand(-26, 26), vy: rand(-20, 20),
+      phase: rand(0, TAU), pulse: rand(2.0, 3.4),
+      r: gold ? 5.6 : 4.2,
+      alpha: 0.95,
+      type: gold ? 'gold' : 'mint',
+      collectible: true, age: 0, life: gold ? 5.0 : 6.4, fade: 0
+    });
+  }
+  // 橡木蛋糕卷：流萤最喜欢的点心，偶尔飘过，能补充大量燃烧能量
+  function spawnCake() {
+    const x = rand(60, Math.max(61, w - 60));
+    const y = rand(140, Math.max(141, h * 0.72));
+    fireflies.push({
+      x, y,
+      vx: rand(-9, 9), vy: rand(-7, 7),
+      phase: rand(0, TAU), pulse: rand(1.4, 2.2),
+      r: 7.5,
+      alpha: 1,
+      type: 'cake',
+      collectible: true, age: 0, life: 7.5, fade: 0
+    });
+  }
+  function updateFireflies(dt, t) {
+    for (let i = fireflies.length - 1; i >= 0; i--) {
+      const f = fireflies[i];
+      f.x += (f.vx + Math.sin(f.phase + t * 0.9) * 9) * dt;
+      f.y += (f.vy + Math.cos(f.phase * 1.3 + t * 0.7) * 7) * dt;
+
+      if (f.collectible) {
+        f.age += dt;
+        if (f.age >= f.life) { fireflies.splice(i, 1); continue; }
+        f.fade = Math.min(1, f.age / 0.4) * Math.min(1, (f.life - f.age) / 1.0);
+        const m = 26;
+        if (f.x < m) { f.x = m; f.vx = Math.abs(f.vx); }
+        else if (f.x > w - m) { f.x = w - m; f.vx = -Math.abs(f.vx); }
+        if (f.y < 84) { f.y = 84; f.vy = Math.abs(f.vy); }
+        else if (f.y > h - 72) { f.y = h - 72; f.vy = -Math.abs(f.vy); }
+      } else {
+        if (f.x < -40) f.x = w + 40;
+        else if (f.x > w + 40) f.x = -40;
+        if (f.y < -40) f.y = h + 40;
+        else if (f.y > h + 40) f.y = -40;
+        f.fade = 1;
+      }
+    }
+  }
+  function drawFirefly(f, t) {
+    const pulse = 0.5 + 0.5 * Math.sin(f.phase + t * f.pulse);
+    const a = f.alpha * f.fade * (f.collectible ? (0.68 + 0.32 * pulse) : (0.35 + 0.65 * pulse));
+    if (a <= 0.005) return;
+    const r = f.r * (0.85 + 0.3 * pulse);
+    const g = r * 4.5;
+
+    if (f.type === 'cake') {
+      // 橡木蛋糕卷：琥珀色光晕 + 一小块蛋糕卷
+      ctx.globalAlpha = a * 0.85;
+      ctx.drawImage(GLOW.cake, f.x - g * 1.25, f.y - g * 1.25, g * 2.5, g * 2.5);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, a * 1.2);
+      ctx.translate(f.x, f.y);
+      ctx.rotate(Math.sin(t * 0.7 + f.phase) * 0.22);
+      // 蛋糕卷
+      ctx.fillStyle = '#f3cf9c';
+      rr(ctx, -8, -4.6, 16, 9.2, 4.6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(122,74,34,.75)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(-3.4, 0, 2.6, 0.4, 4.6);
+      ctx.stroke();
+      // 奶油
+      ctx.fillStyle = 'rgba(255,250,238,.92)';
+      rr(ctx, -8.6, -5.2, 17.2, 2.6, 1.3);
+      ctx.fill();
+      // 樱桃
+      ctx.fillStyle = '#ff7d6c';
+      ctx.beginPath();
+      ctx.arc(4.4, -5.6, 1.7, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    ctx.globalAlpha = a;
+    ctx.drawImage(GLOW[f.type], f.x - g / 2, f.y - g / 2, g, g);
+    ctx.globalAlpha = Math.min(1, a * 1.25);
+    ctx.fillStyle = f.type === 'gold' ? '#fff3cf' : '#f2fffb';
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, r * 0.72, 0, TAU);
+    ctx.fill();
+  }
+
+  // ---------- 赤蚀：红色的敌人 ----------
+  // 只有「完全燃烧」状态才烧得掉；平常碰到就是终局。
+  function enemyGap() {
+    const prog = clamp(1 - remaining / TOTAL, 0, 1);
+    return ENEMY_GAP_START + (ENEMY_GAP_END - ENEMY_GAP_START) * prog;
+  }
+  function enemySpeed() {
+    const prog = clamp(1 - remaining / TOTAL, 0, 1);
+    return ENEMY_SPEED_START + (ENEMY_SPEED_END - ENEMY_SPEED_START) * prog;
+  }
+  function spawnEnemy() {
+    if (enemies.length >= ENEMY_MAX) return;
+    // 从画面边缘外飘进来，给玩家看清楚它从哪儿来
+    const side = Math.floor(rand(0, 4));
+    let x, y;
+    if (side === 0) { x = rand(30, Math.max(31, w - 30)); y = -34; }
+    else if (side === 1) { x = rand(30, Math.max(31, w - 30)); y = h + 34; }
+    else if (side === 2) { x = -34; y = rand(110, Math.max(111, h - 90)); }
+    else { x = w + 34; y = rand(110, Math.max(111, h - 90)); }
+
+    const ang = Math.atan2(player.y - y, player.x - x) + rand(-0.7, 0.7);
+    const sp = enemySpeed() * rand(0.85, 1.15);
+    enemies.push({
+      x, y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp,
+      sp,
+      r: rand(11, 15),
+      phase: rand(0, TAU),
+      age: 0,
+      born: ENEMY_BORN,
+      dying: 0
+    });
+  }
+  function updateEnemies(dt, t) {
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      e.age += dt;
+      if (e.dying > 0) {
+        e.dying -= dt;
+        if (e.dying <= 0) enemies.splice(i, 1);
+        continue;
+      }
+      if (e.age < e.born) continue;   // 显形期不动，也不致命
+
+      // 缓慢追踪玩家——转得很笨，留出躲开的余地
+      const want = Math.atan2(player.y - e.y, player.x - e.x);
+      const cur = Math.atan2(e.vy, e.vx);
+      let diff = want - cur;
+      while (diff > Math.PI) diff -= TAU;
+      while (diff < -Math.PI) diff += TAU;
+      const rate = 0.55 + 0.5 * clamp(1 - remaining / TOTAL, 0, 1);
+      const ang = cur + clamp(diff, -rate * dt, rate * dt);
+      e.vx = Math.cos(ang) * e.sp;
+      e.vy = Math.sin(ang) * e.sp;
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+
+      // 别飞出画面太远——出了头就换成往画面中心回
+      const pad = 46;
+      if (e.x < -pad || e.x > w + pad || e.y < -pad || e.y > h + pad) {
+        const a2 = Math.atan2(h / 2 - e.y, w / 2 - e.x);
+        e.vx = Math.cos(a2) * e.sp;
+        e.vy = Math.sin(a2) * e.sp;
+      }
+      e.x = clamp(e.x, -pad - 20, w + pad + 20);
+      e.y = clamp(e.y, -pad - 20, h + pad + 20);
+    }
+  }
+  function drawEnemies(t) {
+    for (const e of enemies) {
+      if (e.dying > 0) {
+        const k = 1 - e.dying / 0.45;
+        const size = e.r * (4 + 14 * k);
+        ctx.globalAlpha = Math.max(0, 1 - k) * 0.9;
+        ctx.drawImage(GLOW.ember, e.x - size / 2, e.y - size / 2, size, size);
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      const born = e.age < e.born;
+      const warm = born ? clamp(e.age / e.born, 0, 1) : 1;   // 显形进度
+      const pulse = 0.5 + 0.5 * Math.sin(e.phase + t * 3.4);
+      const flick = born ? (0.4 + 0.6 * Math.abs(Math.sin(t * 18))) : 1;
+      const gr = e.r * (born ? 3.4 : 4.0) * (0.9 + 0.18 * pulse);
+
+      // 外圈血红光晕
+      ctx.globalAlpha = (born ? 0.34 : 0.62) * warm * flick;
+      ctx.drawImage(GLOW.ember, e.x - gr, e.y - gr, gr * 2, gr * 2);
+
+      // 核心
+      ctx.globalAlpha = (born ? 0.5 : 1) * warm;
+      ctx.drawImage(GLOW.emberCore, e.x - e.r * 1.5, e.y - e.r * 1.5, e.r * 3, e.r * 3);
+      ctx.globalAlpha = (born ? 0.6 : 1) * warm;
+      ctx.fillStyle = '#ff453d';
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r * (0.62 + 0.08 * pulse), 0, TAU);
+      ctx.fill();
+
+      if (born) {
+        // 显形纹：一圈收缩的红环 + 中心十字
+        const k = clamp(e.age / e.born, 0, 1);
+        ctx.globalAlpha = 0.85 * (1 - k * 0.5);
+        ctx.strokeStyle = 'rgba(255,86,80,.9)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * (3.2 - 1.4 * k), 0, TAU);
+        ctx.stroke();
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(e.x - e.r * 0.9, e.y); ctx.lineTo(e.x + e.r * 0.9, e.y);
+        ctx.moveTo(e.x, e.y - e.r * 0.9); ctx.lineTo(e.x, e.y + e.r * 0.9);
+        ctx.stroke();
+      } else {
+        // 活体：锯齿状外刺
+        ctx.globalAlpha = 0.55 + 0.35 * pulse;
+        ctx.strokeStyle = 'rgba(255,120,104,.85)';
+        ctx.lineWidth = 1.4;
+        for (let i = 0; i < 6; i++) {
+          const a = e.phase + t * 1.6 + (i / 6) * TAU;
+          const r1 = e.r * 0.95;
+          const r2 = e.r * (1.55 + 0.3 * Math.sin(t * 5 + i));
+          ctx.beginPath();
+          ctx.moveTo(e.x + Math.cos(a) * r1, e.y + Math.sin(a) * r1);
+          ctx.lineTo(e.x + Math.cos(a) * r2, e.y + Math.sin(a) * r2);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function killEnemy(i) {
+    const e = enemies[i];
+    if (!e || e.dying > 0) return;
+    e.dying = 0.45;
+    kills += 1;
+
+    // 击碎后夺回 0.1 ~ 1 秒游戏时间
+    const bonus = rand(BONUS_MIN, BONUS_MAX);
+    deadline += bonus * 1000;
+    timeEarned += bonus;
+
+    for (let k = 0; k < 16; k++) {
+      const a = rand(0, TAU), sp = rand(50, 190);
+      sparks.push({
+        x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 12,
+        age: 0, life: rand(0.35, 0.7), r: rand(1.1, 3), gold: true
+      });
+    }
+    if (sparks.length > 240) sparks.splice(0, sparks.length - 240);
+    // 击碎也有基础分（6 分），同样触发「每一次得分 +0.2s」
+    gainScore(6);
+    floats.push({
+      x: e.x, y: e.y, age: 0, life: 1.2,
+      text: '+6 · +' + (bonus + SCORE_TIME).toFixed(2) + 's',
+      color: '#ffd9a2'
+    });
+    if (floats.length > 24) floats.shift();
+    Sound.kill();
+  }
+  function die() {
+    if (state !== 'playing' || died) return;
+    died = true;
+    state = 'dying';
+    deathSeq += 1;
+    const seq = deathSeq;
+    Sound.dead();
+    app.classList.add('dead');
+    app.classList.remove('danger');
+    dangerOn = false;
+    // 赤蚀在玩家位置炸成一圈血色粒子，短暂定格后再浮出结算
+    for (let k = 0; k < 26; k++) {
+      const a = rand(0, TAU), sp = rand(40, 260);
+      sparks.push({
+        x: player.x, y: player.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        age: 0, life: rand(0.4, 1.0), r: rand(1.2, 3.6), gold: false, red: true
+      });
+    }
+    if (sparks.length > 260) sparks.splice(0, sparks.length - 260);
+    floats.push({ x: player.x, y: player.y, age: 0, life: 1.4, text: '终末到来', color: '#ff9a8c', big: true });
+    if (floats.length > 24) floats.shift();
+    setHud(false);
+    burnBtn.classList.remove('on', 'ready', 'active');
+    coach.classList.remove('show');
+    clearTimeout(coachTimer);
+    stopBurn();
+    setTimeout(() => { if (seq === deathSeq && state === 'dying') finish(); }, 760);
+  }
+
+  // ---------- 玩家光点 ----------
+  function drawPlayer(t) {
+    const n = player.trail.length;
+    for (let i = n - 1; i >= 0; i--) {
+      const p = player.trail[i];
+      const k = 1 - i / Math.max(1, n);
+      const size = (burning ? 14 + 46 * k : 10 + 34 * k);
+      ctx.globalAlpha = (burning ? 0.2 : 0.1) * k * k;
+      ctx.drawImage(burning ? GLOW.flame : GLOW.player, p.x - size / 2, p.y - size / 2, size, size);
+    }
+    const breathe = 0.85 + 0.15 * Math.sin(t * 2.2);
+    const halo = (burning ? 150 : 110) * breathe;
+    ctx.globalAlpha = burning ? 0.58 : 0.4;
+    ctx.drawImage(burning ? GLOW.flame : GLOW.player, player.x - halo / 2, player.y - halo / 2, halo, halo);
+
+    if (burning) {
+      // 萨姆 · 完全燃烧：双臂粒子 + 推进尾焰 + 面罩
+      for (const side of [-1, 1]) {
+        const flick = 0.75 + 0.25 * Math.sin(t * 9 + side);
+        ctx.globalAlpha = 0.55 * flick;
+        const wing = 74 * flick;
+        ctx.drawImage(GLOW.flame, player.x + side * 30 - wing / 2, player.y + 10 - wing / 2, wing, wing);
+        // 光翼
+        ctx.globalAlpha = 0.62;
+        ctx.strokeStyle = 'rgba(255,200,140,.85)';
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(player.x + side * 8, player.y - 2);
+        ctx.quadraticCurveTo(player.x + side * 34, player.y - 20 - 6 * Math.sin(t * 6), player.x + side * 58, player.y - 30);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(player.x + side * 8, player.y + 3);
+        ctx.quadraticCurveTo(player.x + side * 30, player.y + 16 + 5 * Math.sin(t * 6 + 1), player.x + side * 52, player.y + 26);
+        ctx.stroke();
+      }
+      // 核心机甲轮廓
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff2d8';
+      rr(ctx, player.x - 7.5, player.y - 10, 15, 20, 6);
+      ctx.fill();
+      ctx.fillStyle = '#ff9d5c';
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, 4.4, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#fff8e8';
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, 2.2, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 0.7;
+      ctx.strokeStyle = 'rgba(255,214,160,.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, 21 + 2 * Math.sin(t * 3.2), 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    // 常态：一枚带光晕的萤火光点
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#f6fffc';
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 5.2, 0, TAU);
+    ctx.fill();
+
+    ctx.globalAlpha = 0.42;
+    ctx.strokeStyle = 'rgba(190,255,238,.85)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 14 + 1.5 * Math.sin(t * 2.2), 0, TAU);
+    ctx.stroke();
+  }
+
+  // ---------- 粒子 / 飘字 ----------
+  function burst(x, y, gold) {
+    const n = gold ? 18 : 11;
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU), sp = rand(40, 160);
+      sparks.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 18,
+        age: 0, life: rand(0.45, 0.85), r: rand(1.1, 3.2), gold
+      });
+    }
+    if (sparks.length > 220) sparks.splice(0, sparks.length - 220);
+  }
+  function drawSparks() {
+    for (const s of sparks) {
+      const k = 1 - s.age / s.life;
+      const a = k * k;
+      const size = s.r * 9;
+      ctx.globalAlpha = a * 0.9;
+      ctx.drawImage(s.gold ? GLOW.gold : s.red ? GLOW.ember : GLOW.mint, s.x - size / 2, s.y - size / 2, size, size);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = s.gold ? '#fff8e2' : s.red ? '#ffd2c8' : '#f0fffa';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * 0.7, 0, TAU);
+      ctx.fill();
+    }
+  }
+  function drawFloats() {
+    for (const f of floats) {
+      const k = 1 - f.age / f.life;
+      ctx.globalAlpha = Math.min(1, k * 1.6);
+      if (f.big) {
+        ctx.font = '600 26px "Noto Serif SC","Songti SC","SimSun",serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(255,80,70,.9)';
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, f.x, f.y - 52 * (1 - k));
+        ctx.shadowBlur = 0;
+        continue;
+      }
+      ctx.font = '600 22px "Noto Serif SC","Songti SC","SimSun",serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y - 42 * (1 - k));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- 收集 ----------
+  // 无敌扫光：吃蛋糕卷时时间冻结，自动去碰场上所有可拾取的光点，扫完回到原位
+  function startRush() {
+    if (rush > 0) return;            // 已经在扫了：保持出发原位不变
+    rushFrom = { x: player.x, y: player.y };
+    rush = 0.0001;
+    app.classList.add('rush');
+    hud.classList.add('frozen');
+    // 无敌期间同时点亮完全燃烧：给 5 秒，扫完才开始烧
+    if (!burning) {
+      burning = true;
+      burnLeft = RUSH_BURN;
+      burnCount += 1;
+      app.classList.add('burning');
+    } else {
+      burnLeft = Math.max(burnLeft, RUSH_BURN);
+    }
+    toast('时间暂停 · 无敌 · 火焰 5 秒');
+  }
+  function nearestCollectible() {
+    let best = null, bd = Infinity;
+    for (const f of fireflies) {
+      if (!f.collectible) continue;
+      const d = dist2(player.x, player.y, f.x, f.y);
+      if (d < bd) { bd = d; best = f; }
+    }
+    return best;
+  }
+  function stepRush(dt) {
+    if (rush <= 0) return;
+    rush += dt;
+    const sp = RUSH_SPEED;
+    const target = nearestCollectible();
+
+    if (target) {
+      // 一路朝最近的那只飞过去，够近就吃掉（吃的同一路径上顺带全收）
+      const dx = target.x - player.x, dy = target.y - player.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const stepLen = sp * dt;
+      if (d <= stepLen + 8) { player.x = target.x; player.y = target.y; }
+      else { player.x += (dx / d) * stepLen; player.y += (dy / d) * stepLen; }
+
+      // 沿途全部收走（近身即算接住）
+      for (let i = fireflies.length - 1; i >= 0; i--) {
+        const f = fireflies[i];
+        if (!f.collectible) continue;
+        const reach = 26 + f.r;
+        if (dist2(player.x, player.y, f.x, f.y) <= reach * reach) collectFirefly(i);
+      }
+      if (rush > RUSH_MAX) endRush();
+    } else {
+      // 场上干净了：飞回原位
+      const dx = rushFrom.x - player.x, dy = rushFrom.y - player.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const stepLen = sp * dt;
+      if (d <= stepLen + 8 || rush > RUSH_MAX) {
+        player.x = rushFrom.x;
+        player.y = rushFrom.y;
+        endRush();
+      } else {
+        player.x += (dx / d) * stepLen;
+        player.y += (dy / d) * stepLen;
+      }
+    }
+    player.trail.unshift({ x: player.x, y: player.y });
+    if (player.trail.length > 18) player.trail.pop();
+  }
+  function endRush() {
+    rush = 0;
+    app.classList.remove('rush');
+    hud.classList.remove('frozen');
+    // 停在原位，别被惯性甩出去
+    player.tx = player.x;
+    player.ty = player.y;
+  }
+  // 每一次得分都换回时间：不管这一次拿了几分，都 +0.2s
+  function gainScore(pts) {
+    if (!(pts > 0)) return;
+    score += pts;
+    deadline += SCORE_TIME * 1000;
+    timeEarned += SCORE_TIME;
+  }
+
+  function collectFirefly(i) {
+    const f = fireflies[i];
+    fireflies.splice(i, 1);
+
+    const isCake = f.type === 'cake';
+    const mult = 1 + Math.min(2, Math.floor((combo - 1) / 4));
+    const burnBonus = burning ? 2 : 1;
+
+    if (isCake) {
+      // 蛋糕卷：加分、补能量，然后时间暂停去把剩下的光点全接了
+      cakes += 1;
+      const pts = CAKE_SCORE * mult * burnBonus;
+      gainScore(pts);
+      energy = Math.min(BURN_MAX, energy + CAKE_ENERGY);
+      burst(f.x, f.y, true);
+      floats.push({
+        x: f.x, y: f.y, age: 0, life: 1.1,
+        text: '+' + pts + ' · 时间暂停',
+        color: '#ffdfa8'
+      });
+      if (floats.length > 24) floats.shift();
+      Sound.collect(combo, true);
+      startRush();
+      return;
+    }
+
+    combo = comboActive > 0 ? combo + 1 : 1;
+    comboActive = 2.6;
+    if (combo > bestCombo) bestCombo = combo;
+    const base = f.type === 'gold' ? 2 : 1;
+    const pts = base * mult * burnBonus;
+    gainScore(pts);
+    caught += 1;
+    energy = Math.min(BURN_MAX, energy + (f.type === 'gold' ? 9 : 5));
+    burst(f.x, f.y, f.type === 'gold');
+    floats.push({
+      x: f.x, y: f.y, age: 0, life: 0.9,
+      text: '+' + pts + ' · +0.2s',
+      color: f.type === 'gold' ? '#ffe7a8' : '#c9fff0'
+    });
+    if (floats.length > 24) floats.shift();
+
+    Sound.collect(combo, f.type === 'gold');
+  }
+
+  // ---------- 完全燃烧 ----------
+  function canBurn() {
+    return state === 'playing' && !burning && energy >= BURN_MAX;
+  }
+  function startBurn() {
+    if (!canBurn()) {
+      if (state === 'playing' && !burning) toast('再接几只萤火，能量就满了');
+      return;
+    }
+    burning = true;
+    burnLeft = Math.min(BURN_TIME, Math.max(2, remaining));
+    energy = BURN_MAX;
+    burnCount += 1;
+    app.classList.add('burning');
+    floats.push({
+      x: player.x, y: player.y, age: 0, life: 1.5,
+      text: '完全燃烧', color: '#ffe3b0'
+    });
+    if (floats.length > 24) floats.shift();
+    Sound.burn();
+    toast('完全燃烧 · 得分翻倍 · 可击碎赤蚀');
+  }
+  function stopBurn() {
+    if (!burning) return;
+    burning = false;
+    burnLeft = 0;
+    energy = 0;
+    // 火刚灭的一瞬间不算数：给 0.4 秒把贴在身上的赤蚀弹开，免得「刚好烧完就死」
+    graceLeft = 0.4;
+    app.classList.remove('burning');
+  }
+
+  // ---------- HUD ----------
+  function updateHud() {
+    if (score !== shownScore) { shownScore = score; scoreVal.textContent = score; }
+    const t = Math.ceil(remaining);
+    if (t !== shownTime) { shownTime = t; timeVal.textContent = t; }
+    timeFill.style.transform = 'scaleX(' + clamp(remaining / TOTAL, 0, 1).toFixed(4) + ')';
+    const showCombo = combo >= 2 && state === 'playing';
+    if (showCombo) {
+      const mult = 1 + Math.min(2, Math.floor((combo - 1) / 4));
+      comboEl.textContent = mult > 1 ? '连击 ×' + combo + ' · 得分 ×' + mult : '连击 ×' + combo;
+    }
+    comboEl.classList.toggle('show', showCombo);
+    timebar.classList.toggle('low', remaining <= 10 && state === 'playing');
+
+    // 完全燃烧能量条
+    const ready = canBurn();
+    if (energy !== shownEnergy) {
+      shownEnergy = energy;
+      burnFill.style.transform = 'scaleX(' + clamp(energy / BURN_MAX, 0, 1).toFixed(3) + ')';
+    }
+    let label;
+    if (burning) label = '完全燃烧 · ' + burnLeft.toFixed(1) + 's';
+    else if (ready) label = '完全燃烧 · 点击发动';
+    else label = '完全燃烧';
+    if (label !== shownBurnLabel) { shownBurnLabel = label; burnLabel.textContent = label; }
+    burnBtn.classList.toggle('on', state === 'playing');
+    burnBtn.classList.toggle('ready', ready);
+    burnBtn.classList.toggle('active', burning);
+    burnBtn.setAttribute('aria-label', burning ? '完全燃烧进行中' : ready ? '完全燃烧已就绪，点击发动' : '完全燃烧能量 ' + Math.round(energy) + ' / ' + BURN_MAX);
+  }
+  function setHud(show) {
+    hud.classList.toggle('on', show);
+    timebar.classList.toggle('on', show);
+    if (!show) {
+      comboEl.classList.remove('show');
+      burnBtn.classList.remove('on', 'ready', 'active');
+    }
+  }
+
+  // ---------- 流程 ----------
+  let coachTimer = 0;
+  function start() {
+    if (state === 'playing' || state === 'dying') return;
+    Sound.init();
+    Sound.resume();
+    BGM.start();
+    startBtn.blur();
+    againBtn.blur();
+
+    state = 'playing';
+    deathSeq += 1;
+    intro.classList.add('gone');
+    resultEl.classList.remove('show');
+    setHud(true);
+
+    score = 0; caught = 0; cakes = 0; kills = 0; shownScore = -1; shownTime = -1;
+    combo = 0; bestCombo = 0; comboActive = 0;
+    energy = 0; burning = false; burnLeft = 0; burnCount = 0;
+    shownEnergy = -1; shownBurnLabel = ''; burnNotice = false;
+    died = false; timeEarned = 0; dangerOn = false; graceLeft = 0;
+    app.classList.remove('burning', 'danger', 'dead', 'rush');
+    hud.classList.remove('frozen');
+    rush = 0;
+    cakeTimer = rand(CAKE_GAP_MIN, CAKE_GAP_MAX);
+    fireflies.length = 0;
+    sparks.length = 0;
+    floats.length = 0;
+    enemies.length = 0;
+
+    player.x = player.tx = w / 2;
+    player.y = player.ty = h * 0.6;
+    player.trail.length = 0;
+
+    remaining = TOTAL;
+    deadline = performance.now() + TOTAL * 1000;
+    hiddenAt = 0;
+    spawnTimer = 0.45;
+    enemyTimer = ENEMY_FIRST;
+
+    for (let i = 0; i < 4; i++) spawnGameFirefly();
+    updateHud();
+
+    coach.textContent = pointerFine
+      ? '接萤火攒能量 · 烈焰才能烧掉赤蚀 · 平常碰到就完了'
+      : '拖动光点接萤火 · 烈焰才能烧掉赤蚀 · 平常碰到就完了';
+    coach.classList.add('show');
+    clearTimeout(coachTimer);
+    coachTimer = setTimeout(() => coach.classList.remove('show'), 3600);
+
+    Sound.start();
+  }
+
+  function resultText(n) {
+    if (died) {
+      if (kills >= 6) return '终末到来，\n但你也烧穿了它好多次。';
+      if (kills > 0) return '终末到来——\n火还没烧够，它就扑上来了。';
+      return '还没来得及点燃，\n终末就到了。';
+    }
+    if (timeEarned > 8) return '赤蚀一次次扑来，\n你把它们烧成了退路。';
+    if (n <= 0) return '萤火没有停留，\n但夜色记得你来过。';
+    if (n < 15) return '你接住了萤火，\n也接住了一点微光。';
+    if (n < 30) return '萤火为你聚拢，\n把夜色照得柔软。';
+    if (n < 50) return '萤火铺成一条归途，\n今夜格外明亮。';
+    if (burnCount > 0) return '流萤为你而来，\n火也为你点燃。';
+    return '流萤为你而来，\n群星都为你亮起。';
+  }
+
+  function finish() {
+    if (state !== 'playing' && state !== 'dying') return;
+    state = 'result';
+    remaining = 0;
+    updateHud();
+    setHud(false);
+    coach.classList.remove('show');
+    clearTimeout(coachTimer);
+    stopBurn();
+    app.classList.remove('burning', 'danger', 'rush');
+    hud.classList.remove('frozen');
+    rush = 0;
+
+    const prev = parseInt(LS.get(BEST_KEY) || '0', 10) || 0;
+    const isBest = score > prev;
+    if (isBest) LS.set(BEST_KEY, String(score));
+    const best = Math.max(prev, score);
+
+    resultTitle.textContent = died ? '终末到来' : '星夜将尽';
+    resultKicker.textContent = died ? 'THE END HAS COME' : 'THE NIGHT ENDS';
+    rScore.textContent = score;
+    rCaught.textContent = caught;
+    rCombo.textContent = bestCombo;
+    rCakes.textContent = cakes;
+    rKills.textContent = kills;
+    resultLine.textContent = resultText(caught);
+    resultBest.innerHTML = (isBest && score > 0)
+      ? '最佳记录 <b>' + best + '</b> · <em>✦ 新纪录</em>'
+      : '最佳记录 <b>' + best + '</b>';
+    resultEl.classList.add('show');
+
+    // 回到环境萤火
+    fireflies.length = 0;
+    enemies.length = 0;
+    sparks.length = 0;
+    floats.length = 0;
+    for (let i = 0; i < ambientCount(); i++) fireflies.push(makeAmbient());
+
+    Sound.finish();
+  }
+
+  // ---------- 输入 ----------
+  function setTarget(x, y) {
+    if (rush > 0) return;           // 扫光期间操作交给自动飞行
+    player.tx = clamp(x, 0, w);
+    player.ty = clamp(y, 0, h);
+  }
+  window.addEventListener('pointermove', (e) => {
+    if (state === 'playing') setTarget(e.clientX, e.clientY);
+  }, { passive: true });
+  window.addEventListener('pointerdown', (e) => {
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    if (e.target && e.target.closest && e.target.closest('#nfcModal')) return;
+    if (state === 'playing') setTarget(e.clientX, e.clientY);
+    Sound.resume();
+  }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
+  app.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  startBtn.addEventListener('click', start);
+  againBtn.addEventListener('click', start);
+  shareBtn.addEventListener('click', share);
+  burnBtn.addEventListener('click', startBurn);
+  muteBtn.addEventListener('click', () => {
+    Sound.enabled = !Sound.enabled;
+    LS.set(SOUND_KEY, Sound.enabled ? '1' : '0');
+    muteBtn.classList.toggle('off', !Sound.enabled);
+    muteBtn.setAttribute('aria-pressed', String(Sound.enabled));
+    muteBtn.setAttribute('aria-label', Sound.enabled ? '关闭音效与音乐' : '开启音效与音乐');
+    BGM.setEnabled(Sound.enabled);
+    if (Sound.enabled) {
+      Sound.init();
+      Sound.resume();
+      Sound.tone(880, 0.12, 'sine', 0.08);
+      BGM.start();
+    }
+  });
+
+  // ---------- 分享 ----------
+  let toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+  }
+  async function share() {
+    const text = '我在「流萤 · 点燃星海」接住了 ' + caught + ' 只萤火，得分 ' + score + '。';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: '流萤 · 点燃星海', text, url: location.href });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text + ' ' + location.href);
+        toast('已复制分享文案');
+      } else {
+        toast('复制链接分享给朋友吧');
+      }
+    } catch (err) {
+      if (!err || err.name !== 'AbortError') toast('分享没有成功');
+    }
+  }
+
+  // ---------- NFC 写入（Web NFC，仅安卓 Chrome / Edge，且页面需 HTTPS） ----------
+  let nfcAbort = null;
+  const nfcSupported = () => !!('NDEFReader' in window) && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+
+  function resetNfcUi() {
+    nfcRings.className = 'nfc-rings';
+    nfcStatus.textContent = '';
+    nfcUrlWrap.hidden = true;
+    nfcWriteBtn.disabled = false;
+    nfcWriteBtn.textContent = '开始写入';
+  }
+  function openNfc() {
+    resetNfcUi();
+    nfcUrl.value = location.href;
+    nfcUrlWrap.hidden = false;
+    if (nfcSupported()) {
+      nfcDesc.textContent = '把手机背面贴到 NFC 标签上，\n等它轻轻响一声。\n写入会覆盖标签原有内容。';
+      nfcWriteBtn.hidden = false;
+    } else {
+      nfcWriteBtn.hidden = true;
+      if (location.protocol === 'file:') {
+        nfcDesc.textContent = '这个浏览器不能直接写 NFC。\n先把这一页放到网上（HTTPS），\n再用手机 NFC 工具写入链接。';
+      } else if (location.protocol !== 'https:') {
+        nfcDesc.textContent = '这个浏览器不能直接写 NFC。\n网页写入需要 HTTPS，\n也可以复制链接用 NFC 工具写入。';
+      } else {
+        nfcDesc.textContent = '这个浏览器不能直接写 NFC。\n复制链接，用手机上的「NFC Tools」\n等工具写进标签即可。';
+      }
+    }
+    nfcModal.classList.add('show');
+  }
+  function closeNfc() {
+    if (nfcAbort) { try { nfcAbort.abort(); } catch (e) {} nfcAbort = null; }
+    nfcModal.classList.remove('show');
+    resetNfcUi();
+  }
+  async function writeNfc() {
+    if (!nfcSupported()) return;
+    if (!/^https?:/i.test(location.href)) {
+      nfcStatus.textContent = '请先把页面托管到 HTTPS 地址再写入。';
+      return;
+    }
+    resetNfcUi();
+    nfcWriteBtn.textContent = '正在写入…';
+    nfcWriteBtn.disabled = true;
+    nfcStatus.textContent = '正在等待 NFC 标签…';
+    nfcRings.className = 'nfc-rings writing';
+    try {
+      if (nfcAbort) nfcAbort.abort();
+      nfcAbort = new AbortController();
+      const writer = new NDEFReader();
+      await writer.write(location.href, { signal: nfcAbort.signal });
+      nfcAbort = null;
+      nfcRings.className = 'nfc-rings done';
+      nfcStatus.textContent = '写好啦！现在碰一下标签就能打开这一页。';
+      nfcWriteBtn.disabled = false;
+      nfcWriteBtn.hidden = true;
+    } catch (err) {
+      nfcAbort = null;
+      nfcRings.className = 'nfc-rings fail';
+      nfcStatus.textContent = '没有写成：' + (err && err.message ? err.message : '请确认标签靠近手机、且可以写入') + '。也可以复制链接手动写入。';
+      nfcUrlWrap.hidden = false;
+      nfcWriteBtn.disabled = false;
+      nfcWriteBtn.textContent = '再试一次';
+    }
+  }
+  nfcBtns.forEach((b) => b.addEventListener('click', openNfc));
+  nfcCloseBtn.addEventListener('click', closeNfc);
+  nfcWriteBtn.addEventListener('click', writeNfc);
+  nfcCopyBtn.addEventListener('click', async () => {
+    nfcUrl.focus();
+    nfcUrl.select();
+    nfcUrl.setSelectionRange(0, nfcUrl.value.length);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(nfcUrl.value);
+        toast('链接已复制');
+      } else {
+        toast('已选中链接，长按复制');
+      }
+    } catch (e) {
+      toast('已选中链接，长按复制');
+    }
+  });
+  nfcModal.addEventListener('click', (e) => { if (e.target === nfcModal) closeNfc(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && nfcModal.classList.contains('show')) closeNfc();
+  });
+
+  // ---------- 暂停（切到后台时） ----------
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (state === 'playing') hiddenAt = performance.now();
+    } else if (hiddenAt) {
+      if (state === 'playing') deadline += performance.now() - hiddenAt;
+      hiddenAt = 0;
+      lastTime = performance.now();
+    }
+  });
+
+  // ---------- 更新 ----------
+  function update(dt, t) {
+    if (state === 'playing') {
+      // --- 拾取蛋糕卷：时间冻结，进入无敌扫光 ---
+      if (rush > 0) {
+        deadline += dt * 1000;                      // 倒计时原地不动
+        remaining = Math.max(0, (deadline - performance.now()) / 1000);
+        stepRush(dt);
+        // 无敌期间也照常拾取（扫光本身就是一路吃过去）
+        for (let i = fireflies.length - 1; i >= 0; i--) {
+          const f = fireflies[i];
+          if (!f.collectible) continue;
+          const reach = (burning ? 44 : 30) + f.r;
+          if (dist2(player.x, player.y, f.x, f.y) <= reach * reach) collectFirefly(i);
+        }
+        // 无敌 = 撞上去也能把赤蚀烧掉（伙伴：无敌状态下可以击败敌人）
+        updateEnemies(dt, t);
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          if (e.dying > 0 || e.age < e.born) continue;
+          const reach = 30 + e.r;
+          if (dist2(player.x, player.y, e.x, e.y) <= reach * reach) killEnemy(i);
+        }
+        updateHud();
+        updateFireflies(dt, t);
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.age += dt;
+          if (s.age >= s.life) { sparks.splice(i, 1); continue; }
+          s.x += s.vx * dt; s.y += s.vy * dt;
+          s.vx *= Math.max(0, 1 - dt * 2.4);
+          s.vy *= Math.max(0, 1 - dt * 2.4);
+          s.vy -= 26 * dt;
+        }
+        for (let i = floats.length - 1; i >= 0; i--) {
+          const f = floats[i];
+          f.age += dt;
+          if (f.age >= f.life) floats.splice(i, 1);
+        }
+        return;   // 无敌期间不判碰撞、不刷怪、不掉时间
+      }
+
+      remaining = Math.max(0, (deadline - performance.now()) / 1000);
+      if (remaining <= 0) { finish(); return; }
+
+      const k = 1 - Math.exp(-dt * 15);
+      player.x += (player.tx - player.x) * k;
+      player.y += (player.ty - player.y) * k;
+      player.trail.unshift({ x: player.x, y: player.y });
+      if (player.trail.length > 18) player.trail.pop();
+
+      if (comboActive > 0) {
+        comboActive -= dt;
+        if (comboActive <= 0) combo = 0;
+      }
+
+      const prog = clamp(1 - remaining / TOTAL, 0, 1);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnGameFirefly();
+        spawnTimer = (0.62 - 0.26 * prog) * rand(0.82, 1.18);
+      }
+      cakeTimer -= dt;
+      if (cakeTimer <= 0) {
+        if (fireflies.length < 10) spawnCake();
+        cakeTimer = rand(CAKE_GAP_MIN, CAKE_GAP_MAX);
+      }
+
+      // 赤蚀：出现间隔随时间逐步缩短
+      enemyTimer -= dt;
+      if (enemyTimer <= 0) {
+        spawnEnemy();
+        // 双数只一起出：后期压力更大
+        if (prog > 0.55 && Math.random() < 0.45 && enemies.length < ENEMY_MAX) spawnEnemy();
+        enemyTimer = enemyGap() * rand(0.85, 1.15);
+      }
+
+      if (burning) {
+        burnLeft -= dt;
+        if (burnLeft <= 0) {
+          stopBurn();
+          toast('完全燃烧结束');
+        }
+      }
+
+      for (let i = fireflies.length - 1; i >= 0; i--) {
+        const f = fireflies[i];
+        if (!f.collectible) continue;
+        const reach = (burning ? 44 : 30) + f.r;
+        if (dist2(player.x, player.y, f.x, f.y) <= reach * reach) collectFirefly(i);
+        if (rush > 0) break;   // 吃到蛋糕卷就切进无敌扫光
+      }
+
+      // 赤蚀结算：燃烧中碰到即击碎，否则终局
+      updateEnemies(dt, t);
+      if (graceLeft > 0) graceLeft = Math.max(0, graceLeft - dt);
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e.dying > 0 || e.age < e.born) continue;
+        const reach = (burning ? 30 : 20) + e.r;
+        if (dist2(player.x, player.y, e.x, e.y) > reach * reach) continue;
+        if (burning) { killEnemy(i); continue; }
+        if (graceLeft > 0) {
+          // 火刚熄：把它弹开，不判死
+          const ang = Math.atan2(e.y - player.y, e.x - player.x) || rand(0, TAU);
+          e.x = player.x + Math.cos(ang) * (reach + 34);
+          e.y = player.y + Math.sin(ang) * (reach + 34);
+          continue;
+        }
+        die();
+        return;
+      }
+
+      const threat = enemies.some((e) => e.dying <= 0 && e.age >= e.born);
+      if (threat !== dangerOn) {
+        dangerOn = threat;
+        app.classList.toggle('danger', dangerOn);
+      }
+
+      if (canBurn() && !burnNotice) {
+        burnNotice = true;
+        toast('能量已满 · 点「完全燃烧」烧掉赤蚀');
+      }
+      updateHud();
+    } else {
+      if (dangerOn) { dangerOn = false; app.classList.remove('danger'); }
+    }
+
+    updateFireflies(dt, t);
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.age += dt;
+      if (s.age >= s.life) { sparks.splice(i, 1); continue; }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vx *= Math.max(0, 1 - dt * 2.4);
+      s.vy *= Math.max(0, 1 - dt * 2.4);
+      s.vy -= 26 * dt;
+    }
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.age += dt;
+      if (f.age >= f.life) floats.splice(i, 1);
+    }
+  }
+
+  function render(t) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    drawStars(t);
+
+    ctx.globalCompositeOperation = 'lighter';
+    for (const f of fireflies) drawFirefly(f, t);
+    if (enemies.length) drawEnemies(t);
+    if (state === 'playing' || state === 'dying') drawPlayer(t);
+    drawSparks();
+
+    ctx.globalCompositeOperation = 'source-over';
+    drawFloats();
+  }
+
+  function frame(now) {
+    let dt = (now - lastTime) / 1000;
+    lastTime = now;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(dt, 0.05);
+    update(dt, now / 1000);
+    render(now / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- 初始化 ----------
+  function boot() {
+    resize();
+    for (let i = 0; i < ambientCount(); i++) fireflies.push(makeAmbient());
+
+    controlHint.textContent = (pointerFine ? '移动光标' : '拖动光点') + ' · 接住流萤 · 烧掉赤蚀 · ' + TOTAL + ' 秒';
+    timeVal.textContent = TOTAL;
+    muteBtn.classList.toggle('off', !Sound.enabled);
+    muteBtn.setAttribute('aria-pressed', String(Sound.enabled));
+    muteBtn.setAttribute('aria-label', Sound.enabled ? '关闭音效' : '开启音效');
+    updateHud();
+
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  let rzTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(resize, 120);
+  });
+
+  // 方便自动化验证 / 调试（不影响正常游玩）
+  window.Firefly = {
+    get state() { return state; },
+    get score() { return score; },
+    get caught() { return caught; },
+    get cakes() { return cakes; },
+    get kills() { return kills; },
+    get died() { return died; },
+    get timeEarned() { return timeEarned; },
+    get combo() { return combo; },
+    get bestCombo() { return bestCombo; },
+    get remaining() { return remaining; },
+    get energy() { return energy; },
+    get burning() { return burning; },
+    get burnLeft() { return burnLeft; },
+    get burnCount() { return burnCount; },
+    get enemies() { return enemies.length; },
+    get enemyList() { return enemies; },   // 调试用：可直接改坐标做碰撞验证
+    get playerPos() { return player; },    // 调试用
+    get fireflyList() { return fireflies; }, // 调试用
+    get rushing() { return rush; },
+    get bgm() {
+      return {
+        started: BGM.started,
+        usingFile: BGM.usingFile,
+        src: BGM.src,
+        paused: BGM.el ? BGM.el.paused : null,
+        t: BGM.el ? +BGM.el.currentTime.toFixed(2) : null,
+        dur: BGM.el && isFinite(BGM.el.duration) ? +BGM.el.duration.toFixed(1) : null
+      };
+    },
+    start,
+    finish,
+    startBurn,
+    // 调试：把能量填满 / 立刻放一只赤蚀出来
+    fillEnergy() { energy = BURN_MAX; },
+    spawnEnemy,
+    snapshot() {
+      return {
+        state, score, caught, cakes, kills, died, timeEarned,
+        combo, bestCombo, remaining, energy, burning, burnCount, burnLeft, w, h, dpr,
+        fireflies: fireflies.map((f) => ({ x: Math.round(f.x), y: Math.round(f.y), type: f.type, collectible: f.collectible, age: +f.age.toFixed(2), life: f.life })),
+        enemies: enemies.map((e) => ({ x: Math.round(e.x), y: Math.round(e.y), r: +e.r.toFixed(1), age: +e.age.toFixed(2), born: e.age < e.born, dying: e.dying }))
+      };
+    }
+  };
+
+  boot();
+})();
+</script>
+</body>
+</html>
