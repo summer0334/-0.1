@@ -311,6 +311,21 @@ h1{
 .result-best{margin-top:18px;font-size:11.5px;letter-spacing:.12em;color:rgba(200,230,224,.45);}
 .result-best b{font-family:var(--serif);font-size:14px;color:rgba(255,238,188,.9);}
 .result-best em{font-style:normal;color:var(--gold);}
+.result-points{margin-top:8px;font-size:11px;letter-spacing:.08em;color:rgba(190,232,222,.62);min-height:16px;line-height:1.7;}
+.result-points b{color:#ffe6a6;font-family:var(--serif);font-size:13px;}
+.result-points a{color:var(--mint);text-decoration:underline;cursor:pointer;}
+.result-run{margin-top:10px;font-size:11.5px;letter-spacing:.05em;color:rgba(190,232,222,.72);line-height:1.7;max-width:340px;margin-left:auto;margin-right:auto;}
+.result-run[hidden]{display:none;}
+.result-run b{color:#ffe6a6;font-family:var(--serif);font-size:14px;}
+.result-run em{font-style:normal;color:#bfefe2;}
+.result-run .rr-row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:7px;}
+.result-run .rr-btn{padding:7px 13px;border-radius:999px;border:1px solid rgba(142,245,208,.36);background:rgba(142,245,208,.08);color:#e6fff8;font-family:var(--sans);font-size:12px;letter-spacing:.06em;cursor:pointer;-webkit-appearance:none;appearance:none;}
+.result-run .rr-btn:hover{border-color:rgba(142,245,208,.62);}
+.result-run .rr-redeem{display:inline-flex;gap:5px;align-items:center;}
+.result-run input.rr-num{width:50px;padding:6px 4px;border-radius:8px;border:1px solid rgba(142,245,208,.3);background:rgba(4,14,16,.7);color:#f2fffb;font-size:12px;text-align:center;font-family:var(--sans);}
+.result-run .rr-note{color:rgba(200,230,224,.5);font-size:11px;}
+.result-run .rr-msg{margin-top:6px;color:#ffe6a6;min-height:15px;}
+.result-run .rr-msg.err{color:#ffb3a8;}
 .result-actions{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:24px;}
 .result-actions .cta{margin-top:0;padding:13px 30px;font-size:15px;}
 .ghost{
@@ -438,6 +453,25 @@ h1{
   pointer-events:none;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis;
 }
 #toast.show{opacity:1;transform:translateX(-50%);}
+
+/* ---------- 复活横幅（死亡后触发：自动复活，不询问） ---------- */
+#reviveBanner{
+  position:fixed;z-index:11;left:50%;top:42%;
+  transform:translate(-50%,-50%) scale(.92);
+  width:min(86vw,430px);padding:18px 24px;border-radius:18px;
+  background:radial-gradient(120% 120% at 50% 30%, rgba(20,46,58,.94), rgba(4,12,16,.96));
+  border:1px solid rgba(255,226,166,.5);
+  box-shadow:0 0 46px rgba(255,190,120,.28), inset 0 0 30px rgba(255,210,150,.08);
+  text-align:center;pointer-events:none;
+  font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:.14em;line-height:1.5;
+  color:#ffe8b8;text-shadow:0 0 22px rgba(255,200,120,.55);
+  opacity:0;transition:opacity .3s ease, transform .3s ease;
+}
+#reviveBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+#reviveBanner .rb-sub{
+  display:block;margin-top:8px;font-family:var(--sans);font-weight:400;
+  font-size:12px;letter-spacing:.08em;color:rgba(220,244,236,.78);text-shadow:none;
+}
 
 /* ---------- NFC 写入面板 ---------- */
 #nfcModal{
@@ -571,8 +605,9 @@ h1{
     </div>
     <div class="stat stat-right">
       <span class="label">时间</span>
-      <span class="num" id="timeVal">60</span>
+      <span class="num" id="timeVal">45</span>
       <span class="elapsed" id="elapsedVal">已过 0s</span>
+      <span class="elapsed" id="timeMultVal"></span>
     </div>
   </header>
   <div id="timebar" aria-hidden="true"><i id="timeFill"></i></div>
@@ -600,6 +635,7 @@ h1{
     <p class="tagline rise" style="--d:.46s">群星沉睡的夜里，<br>有些光，正在等你找回。<span>「逐火的少女 正是为你而来」</span></p>
     <button id="startBtn" class="cta rise" style="--d:.7s" type="button">触碰萤火</button>
     <p class="hint rise" id="controlHint" style="--d:.9s">拖动光点 · 接住流萤</p>
+    <button id="lbBtn" class="nfclink rise" style="--d:.96s" type="button">星海榜 · 上传成绩与代币</button>
     <p class="credit rise" style="--d:1.14s">致敬《崩坏：星穹铁道》中的流萤 · 非官方同人作品</p>
   </section>
 
@@ -615,10 +651,12 @@ h1{
         <div class="rs"><span class="rv" id="rCakes">0</span><span class="rl">蛋糕卷</span></div>
       </div>
       <p class="result-best" id="resultBest"></p>
+      <div class="result-run" id="resultRun" hidden></div>
       <div class="result-actions">
         <button id="againBtn" class="cta" type="button">再追一次</button>
         <button id="shareBtn" class="ghost" type="button">分享这一夜</button>
       </div>
+      <button id="lbBtn2" class="nfclink" type="button">去星海榜（上传成绩 / 兑换代币）</button>
     </div>
   </section>
 
@@ -656,6 +694,7 @@ h1{
     </svg>
   </button>
   <div id="toast" role="status" aria-live="polite"></div>
+  <div id="reviveBanner" role="status" aria-live="polite"></div>
 </div>
 
 <script>
@@ -697,6 +736,7 @@ h1{
   const scoreVal = $('scoreVal');
   const timeVal = $('timeVal');
   const elapsedVal = $('elapsedVal');
+  const timeMultVal = $('timeMultVal');
   const comboEl = $('combo');
   const coach = $('coach');
   const controlHint = $('controlHint');
@@ -715,6 +755,9 @@ h1{
   const muteBtn = $('muteBtn');
   const toastEl = $('toast');
   const nfcBtns = [];   // NFC 入口已按伙伴要求从页面移除，代码保留
+  const lbBtns = [$('lbBtn'), $('lbBtn2')].filter(Boolean);
+  const resultRun = $('resultRun');
+  const reviveBanner = $('reviveBanner');
   const nfcModal = $('nfcModal');
   const nfcDesc = $('nfcDesc');
   const nfcStatus = $('nfcStatus');
@@ -731,10 +774,13 @@ h1{
 
   // ---------- 配置 / 本地存储 ----------
   const params = new URLSearchParams(location.search);
-  const TOTAL = clamp(parseInt(params.get('sec'), 10) || 60, 5, 300);
+  const TOTAL = clamp(parseInt(params.get('sec'), 10) || 45, 5, 300);   // 开局 45 秒
+  // 时间相关的得分倍率：剩余 > 30 秒 ×0.5；剩余 < 10 秒 ×2
+  const TIME_LOW = 10;
+  const TIME_HIGH = 30;
   const BEST_KEY = 'firefly.best';
   const SOUND_KEY = 'firefly.sound';
-  const BURN_MAX = 100;
+  const BURN_MAX = 300;           // 完全燃烧所需能量（原来是 100，按伙伴要求翻 3 倍）
   const BURN_TIME = 5;            // 完全燃烧持续时间（原来 8 秒，按伙伴要求缩短）
   // ---- 终末（红色敌人）：只有完全燃烧时才能击碎，否则碰到即终局 ----
   const ENEMY_FIRST = 6.0;        // 第一只终末出现的秒数
@@ -776,8 +822,8 @@ h1{
   // ---- 得分每涨 500 追加一只大型终末 ----
   const BIG_PER_SCORE = 500;
   const BIG_EARLIEST = 25;        // 开局 20 秒内不降大型终末（否则没能量点火时必死）
-  // ---- 融合：5 只普通终末靠近会合成一只大型终末 ----
-  const FUSE_COUNT = 5;
+  // ---- 融合：3 只普通终末靠近会合成一只大型终末（在融合位置生成）----
+  const FUSE_COUNT = 3;
   const FUSE_RANGE = 40;
   // ---- 击杀/拾取触发的额外大型终末 ----
   const KILL_SPAWN_BIG_CHANCE = 0.10;   // 每击杀一只小型终末
@@ -820,20 +866,36 @@ h1{
 
   let score = 0, caught = 0, cakes = 0, kills = 0;
   let shownScore = -1, shownTime = -1, shownElapsed = -1;
+  let shownTimeMult = 0;
+  let scoreFrac = 0;              // 得分 ×0.5 时攒着的半分零头，攒满 1 再进总分
+  let scorchUsed = false;         // 这次时停里的【焦土作战】是否已经执行过
+  let lastTap = 0, lastTapX = 0, lastTapY = 0;   // 双击检测
   let combo = 0, bestCombo = 0, comboActive = 0;
   let deadline = 0, remaining = 0, hiddenAt = 0;
   let spawnTimer = 0;
   let energy = 0, burning = false, burnLeft = 0, burnCount = 0;
+  // 吃蛋糕卷点亮的那次完全燃烧：结束后不扣原有能量
+  let burnFree = false;
   let cakeTimer = 0, shownEnergy = -1, shownBurnLabel = '';
   let burnNotice = false;
   let enemyTimer = 0, died = false, timeEarned = 0, dangerOn = false, deathSeq = 0, graceLeft = 0;
+  // 复活：deathCount 本局已经死过几次（0/1/2…）；半透明确定性由 reviveRoll 决定
+  let deathCount = 0;
+  let reviveRoll = Math.random;   // 调试可以把 Math.random 换掉来强制触发/不触发
+  let reviveTimer = 0;
+  let lastStartText = '';
+  const REVIVE1_CHANCE = 0.30;    // 第一次死亡后：30% 概率复活
+  const REVIVE2_CHANCE = 0.20;    // 第二次死亡后：20% 概率复活
+  const REVIVE1_BURN = 5;         // 第一次复活后给 5 秒完全燃烧
+  const REVIVE2_BURN = 3;         // 第二次复活后给 3 秒完全燃烧
+  const REVIVE2_BONUS = 200;      // 第二次复活当前得分 +200
   let whiteTimer = 0;
   // runTime：本局真实过去的秒数（只增不减），用来做「45 秒后加压」的判据
   let runTime = 0;
   // 白色光团给的庇护：invLeft 无敌剩余秒数，dblLeft 得分翻倍剩余秒数
   let invLeft = 0, dblLeft = 0, shownBless = '';
-  // 拾取蛋糕卷的无敌扫光：rush > 0 表示正在飞，rushFrom 记录出发时的位置
-  let rush = 0, rushFrom = { x: 0, y: 0 };
+  // 点对点冲刺：rush > 0 表示正在飞，rushFrom 记录出发原位，rushMode 区分来源（'cake' 蛋糕卷扫光 / 'scorch' 焦土作战）
+  let rush = 0, rushFrom = { x: 0, y: 0 }, rushMode = '';
   // 时停：stopLeft 剩余秒数；burnTotal 累计完全燃烧次数；pendingBig 待生成大型终末
   let stopLeft = 0, stopUsed = 0, burnTotal = 0, pendingBig = false;
   let burnBonusPend = 0;   // 没在燃烧时攒下的击杀奖励燃烧时间
@@ -1403,12 +1465,12 @@ h1{
     floats.push({ x: e.x, y: e.y, age: 0, life: 1.3, text: '终末消散', color: '#ffd9a2' });
     if (floats.length > 24) floats.shift();
   }
-  // 5 只普通终末靠得很近 → 融合成一只大型终末
+  // 3 只普通终末靠得很近 → 在融合位置（三者平均坐标）生成一只大型终末
   function tryFuse() {
     if (runTime < BIG_EARLIEST) return;   // 开局太早不融合，别一上来就堵死
     const normals = enemies.filter((e) => !e.big && e.dying <= 0 && e.age >= e.born);
     if (normals.length < FUSE_COUNT) return;
-    // 找一小簇：以某只为圆心，FUSE_RANGE 内凑够 5 只
+    // 找一小簇：以某只为圆心，FUSE_RANGE 内凑够 3 只
     for (const center of normals) {
       const near = normals.filter(
         (e) => dist2(e.x, e.y, center.x, center.y) <= FUSE_RANGE * FUSE_RANGE
@@ -1448,12 +1510,14 @@ h1{
       floats.push({ x: mx, y: my, age: 0, life: 1.4, text: '终末融合', color: '#ffb0a8', big: true });
       if (floats.length > 24) floats.shift();
       Sound.dead();
-      toast('五只终末融合成了大型终末');
+      toast('三只终末融合成了大型终末');
       return;
     }
   }
   function updateEnemies(dt, t) {    for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
+      // 被焦土作战 / 蛋糕卷锁定的冲刺目标：定住不动也不走寿命，等着被冲刺击杀
+      if (rush > 0 && e.marked && e.dying <= 0) continue;
       e.age += dt;
       if (e.dying > 0) {
         e.dying -= dt;
@@ -1573,6 +1637,29 @@ h1{
         }
       }
 
+      // 被锁定的目标（时停里的焦土作战 / 吃蛋糕卷时的冲刺击杀）：画锁定环
+      if (e.marked && e.dying <= 0) {
+        const mp = 0.5 + 0.5 * Math.sin(t * 8 + e.phase);
+        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = e.big
+          ? 'rgba(255,206,140,' + (0.65 + 0.3 * mp).toFixed(2) + ')'
+          : 'rgba(130,244,214,' + (0.65 + 0.3 * mp).toFixed(2) + ')';
+        ctx.lineWidth = 2;
+        const mr = e.r * (e.big ? 2.25 : 1.8) + 5 + 2.5 * mp;
+        for (let q = 0; q < 4; q++) {
+          const a0 = Math.PI / 4 + q * Math.PI / 2;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, mr, a0 - 0.34, a0 + 0.34);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = e.big ? 'rgba(255,224,170,.95)' : 'rgba(150,250,224,.95)';
+        ctx.font = '600 10px "Noto Serif SC","Songti SC","SimSun",serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('锁定', e.x, e.y - mr - 9);
+      }
+
       if (e.big) {
         // 大型终末：外圈一圈护盾环 + 剩余存活弧
         const left = clamp(1 - (e.age - e.born) / e.life, 0, 1);
@@ -1599,10 +1686,10 @@ h1{
       ctx.globalAlpha = 1;
     }
   }
-  function killEnemy(i) {
+  function killEnemy(i, force) {
     const e = enemies[i];
     if (!e || e.dying > 0) return;
-    if (e.big && BIG_INVULN) {
+    if (e.big && BIG_INVULN && !force) {
       // 大型终末无敌：烧不掉，只弹开一点提示
       toast('大型终末 · 烧不掉，快躲开');
       Sound.denied();
@@ -1610,6 +1697,8 @@ h1{
     }
     e.dying = 0.45;
     kills += 1;
+    // 被强制击败（蛋糕卷无敌扫光）的大型终末也照常消散、掉落
+    if (e.big) dispelBig(e);
 
     // 击碎后夺回 0.1 ~ 1 秒游戏时间
     const bonus = rand(BONUS_MIN, BONUS_MAX);
@@ -1623,8 +1712,8 @@ h1{
       burnBonusPend = 0;
     }
 
-    // 击杀小型终末有 10% 概率生成一只大型终末
-    if (Math.random() < KILL_SPAWN_BIG_CHANCE) pendingBig = true;
+    // 击杀小型终末有 10% 概率生成一只大型终末（大型终末本身不算）
+    if (!e.big && Math.random() < KILL_SPAWN_BIG_CHANCE) pendingBig = true;
 
     for (let k = 0; k < 16; k++) {
       const a = rand(0, TAU), sp = rand(50, 190);
@@ -1634,18 +1723,72 @@ h1{
       });
     }
     if (sparks.length > 240) sparks.splice(0, sparks.length - 240);
-    // 击碎也有基础分（6 分），同样触发「每一次得分 +0.2s」
-    gainScore(6);
+    // 击碎也有基础分（6 分），同样触发「每一次得分 +0.2s」；显示实际入账（已乘时间倍率）
+    const ptsK = gainScore(6);
     floats.push({
       x: e.x, y: e.y, age: 0, life: 1.2,
-      text: '+6 · +' + (bonus + SCORE_TIME).toFixed(2) + 's',
+      text: scoreTag(ptsK) + ' · +' + (bonus + SCORE_TIME).toFixed(2) + 's',
       color: '#ffd9a2'
     });
     if (floats.length > 24) floats.shift();
     Sound.kill();
   }
+  // 复活：不弹窗询问，直接扣分/加分、推开压在身上的终末、点亮完全燃烧，继续这一局
+  function showReviveBanner(title, sub) {
+    if (!reviveBanner) return;
+    reviveBanner.innerHTML = title + (sub ? '<span class="rb-sub">' + sub + '</span>' : '');
+    reviveBanner.classList.add('show');
+    clearTimeout(reviveTimer);
+    reviveTimer = setTimeout(() => reviveBanner.classList.remove('show'), 2400);
+  }
+  function revive(title, sub, burnSec, loseFrac) {
+    Sound.burn();
+    // 第一次复活：消耗 50% 当前得分（向下取整）；第二次复活：当前得分 +200
+    if (loseFrac > 0) {
+      const lose = Math.floor(score * loseFrac);
+      score = Math.max(0, score - lose);
+      scoreFrac = 0;
+    } else {
+      score += REVIVE2_BONUS;
+    }
+    shownScore = -1;
+    // 把压在玩家身上的终末推到 240px 之外，别复活瞬间又被贴脸
+    for (const e of enemies) {
+      if (e.dying > 0) continue;
+      const dx = e.x - player.x, dy = e.y - player.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const minD = 240 + e.r;
+      if (d < minD) {
+        const a = (dx || dy) ? Math.atan2(dy, dx) : rand(0, TAU);
+        e.x = player.x + Math.cos(a) * minD;
+        e.y = player.y + Math.sin(a) * minD;
+      }
+    }
+    // 获得完全燃烧：如果原来没在烧，这次是复活送的火（burnFree，不消耗自己攒的能量，烧完能量还在）
+    // 原来就在烧（比如被大型终末撞死时正烧着）就只把燃烧时间延长，不改变那次燃烧的性质
+    if (!burning) { burning = true; burnFree = true; }
+    burnLeft = Math.max(burnLeft, burnSec);
+    graceLeft = 0;
+    app.classList.add('burning');
+    app.classList.remove('dead', 'danger');
+    dangerOn = false;
+    floats.push({ x: player.x, y: player.y, age: 0, life: 1.5, text: title, color: '#ffe8b8' });
+    if (floats.length > 24) floats.shift();
+    showReviveBanner(title, sub);
+  }
   function die() {
     if (state !== 'playing' || died) return;
+    deathCount += 1;
+    // 复活判定：第一次死亡 30%、第二次死亡 20%，自动复活（不询问玩家）
+    // 第三次及以后不再复活
+    if (deathCount === 1 && reviveRoll() < REVIVE1_CHANCE) {
+      revive('自无梦的长夜亮起', '消耗 50% 当前得分 · 继续游戏 · 获得 5 秒【完全燃烧】', REVIVE1_BURN, 0.5);
+      return;
+    }
+    if (deathCount === 2 && reviveRoll() < REVIVE2_CHANCE) {
+      revive('这样的命运 我决不接受', '获得 200 积分 · 继续游戏 · 获得 3 秒【完全燃烧】', REVIVE2_BURN, 0);
+      return;
+    }
     died = true;
     state = 'dying';
     deathSeq += 1;
@@ -1798,101 +1941,314 @@ h1{
   }
 
   // ---------- 收集 ----------
-  // 无敌扫光：吃蛋糕卷时时间冻结，自动去碰场上所有可拾取的光点，扫完回到原位
+  // 无敌扫光：吃蛋糕卷时时间冻结，锁定场上所有光点与终末（含大型），点对点冲刺逐个收/杀，结束后回原位
   function startRush() {
     if (rush > 0) return;            // 已经在扫了：保持出发原位不变
     rushFrom = { x: player.x, y: player.y };
     rush = 0.0001;
+    rushMode = 'cake';
     app.classList.add('rush');
     hud.classList.add('frozen');
+    // 锁定：场上所有终末（包括大型终末）都打上锁定标记，冲刺到它们身上时逐个击杀
+    for (const e of enemies) e.marked = (e.dying <= 0);
     // 无敌期间同时点亮完全燃烧：给 5 秒，扫完才开始烧
     if (!burning) {
       burning = true;
       burnLeft = RUSH_BURN;
       burnCount += 1;
+      burnFree = true;   // 蛋糕卷送的这次火：烧完不扣原有能量
       app.classList.add('burning');
     } else {
       burnLeft = Math.max(burnLeft, RUSH_BURN);
     }
-    toast('时间暂停 · 无敌 · 火焰 5 秒');
+    toast('时间暂停 · 锁定终末 · 无敌冲刺 · 火焰 5 秒');
   }
-  function nearestCollectible() {
+  // 冲刺目标：蛋糕卷扫光＝最近的光点或被锁定的终末；焦土作战＝最近被锁定的小型终末
+  function nearestRushTarget() {
     let best = null, bd = Infinity;
-    for (const f of fireflies) {
-      if (!f.collectible) continue;
-      const d = dist2(player.x, player.y, f.x, f.y);
-      if (d < bd) { bd = d; best = f; }
+    if (rushMode !== 'scorch') {
+      for (const f of fireflies) {
+        if (!f.collectible) continue;
+        const d = dist2(player.x, player.y, f.x, f.y);
+        if (d < bd) { bd = d; best = f; }
+      }
+    }
+    for (const e of enemies) {
+      if (!e.marked || e.dying > 0) continue;
+      if (rushMode === 'scorch' && e.big) continue;
+      const d = dist2(player.x, player.y, e.x, e.y);
+      if (d < bd) { bd = d; best = e; }
     }
     return best;
   }
-  // 扫光时的飞行：不瞬移方向，改成平滑转向 + 轻微曲率，看起来像被光牵引着走
+  // 冲刺飞行：快速点对点——直扑最近的目标，收/杀完立刻回原位（没目标或到时长上限也直飞回原位）
   function stepRush(dt) {
     if (rush <= 0) return;
     rush += dt;
     const sp = RUSH_SPEED;
-    const target = nearestCollectible();
-
-    // 目标点：有光点就奔它，清空了就回原位
-    let tx, ty;
-    if (target) { tx = target.x; ty = target.y; }
-    else { tx = rushFrom.x; ty = rushFrom.y; }
-
-    const dx = tx - player.x, dy = ty - player.y;
-    const d = Math.hypot(dx, dy) || 1;
-
-    // 目标方向
-    const wantX = dx / d, wantY = dy / d;
-    // 已有的方向（起始帧没有就取目标方向）
-    if (player.vx === undefined) { player.vx = wantX; player.vy = wantY; }
-    // 平滑转向：越接近目标，转向越利落；远的时候带一点弧度
-    const turnK = 1 - Math.exp(-dt * (d < 90 ? 22 : 11));
-    player.vx += (wantX - player.vx) * turnK;
-    player.vy += (wantY - player.vy) * turnK;
-    const vl = Math.hypot(player.vx, player.vy) || 1;
-    player.vx /= vl; player.vy /= vl;
-
-    // 速度带一点「吸附感」：离得远全速，快到了轻微收速，收尾更顺
-    const ease = d < 60 ? clamp(0.55 + d / 130, 0.55, 1) : 1;
-    const stepLen = sp * ease * dt;
-
-    if (d <= stepLen + 8) { player.x = tx; player.y = ty; }
-    else { player.x += player.vx * stepLen; player.y += player.vy * stepLen; }
-
-    // 沿途全部收走（近身即算接住）
+    const target = rush <= RUSH_MAX ? nearestRushTarget() : null;
     if (target) {
-      for (let i = fireflies.length - 1; i >= 0; i--) {
-        const f = fireflies[i];
-        if (!f.collectible) continue;
-        const reach = 26 + f.r;
-        if (dist2(player.x, player.y, f.x, f.y) <= reach * reach) collectFirefly(i);
+      const dx = target.x - player.x, dy = target.y - player.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const stepLen = sp * dt;
+      if (d <= stepLen + 8) { player.x = target.x; player.y = target.y; }
+      else { player.x += (dx / d) * stepLen; player.y += (dy / d) * stepLen; }
+    } else {
+      const dx = rushFrom.x - player.x, dy = rushFrom.y - player.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const stepLen = sp * dt;
+      if (d <= stepLen + 8) {
+        player.x = rushFrom.x;
+        player.y = rushFrom.y;
+        endRush();
+      } else {
+        player.x += (dx / d) * stepLen;
+        player.y += (dy / d) * stepLen;
       }
-      if (rush > RUSH_MAX) endRush();
-    } else if (d <= stepLen + 8 || rush > RUSH_MAX) {
-      player.x = rushFrom.x;
-      player.y = rushFrom.y;
-      endRush();
     }
-
     // 拖尾更密一点，飞行轨迹看得见
     player.trail.unshift({ x: player.x, y: player.y });
     if (player.trail.length > 22) player.trail.pop();
   }
   function endRush() {
+    const wasMode = rushMode;
     rush = 0;
+    rushMode = '';
     app.classList.remove('rush');
     hud.classList.remove('frozen');
-    // 停在原位，别被惯性甩出去；方向也清掉，下次重新起手
+    // 蛋糕卷扫光收尾：没来得及杀的终末解除锁定（时停里的锁定由 endTimeStop 清）
+    if (wasMode === 'cake') for (const e of enemies) e.marked = false;
+    // 停在原位，别被惯性甩出去
     player.tx = player.x;
     player.ty = player.y;
-    player.vx = undefined;
-    player.vy = undefined;
+  }
+  const LB_KEY = 'firefly.lb';   // 星海榜：本地登录态 & 上一局还没处理的得分（上传 / 换代币 二选一）
+
+  // ---------- 星海榜（排行榜） ----------
+  // 排行榜是联网的：页面放在这个服务器上（或同域）时，接口走相对路径 /api/...
+  // 如果游戏文件被放到别处、榜还在另一个地址，可以在网址后加 ?api=https://你的域名 来指定。
+  const LB_API = (function () {
+    const q = params.get('api');
+    if (q) return q.replace(/\/+$/, '');
+    return '';
+  })();
+  const LB = {
+    token: '', me: null, rules: null, serverNow: 0,
+    // 上一局还没处理的得分：{ score, at, id }；只能整局上传到排行榜 或 按 1000 分 = 1 枚代币换成代币（每局最多 5 枚，其余作废）
+    // 再开下一局时自动作废（start() 里清掉）
+    run: null,
+    // 本局的开局券：{ id, at }（开局时向服务器要的，结算时带上验；反作弊：券只能用一次、不跨天、速率合理）
+    ticket: null,
+    ticketAt: 0,
+    ticketPending: null,
+    // 正在处理中的本局得分就绪回调（结算页按钮用）
+    onRun: null,
+    busy: false,
+    timer: 0,
+    load() {
+      try {
+        const o = JSON.parse(LS.get(LB_KEY) || 'null');
+        if (o && typeof o === 'object') {
+          this.token = o.token || '';
+          this.run = (o.run && Number(o.run.score) > 0) ? { score: Math.floor(Number(o.run.score)), at: o.run.at || 0, id: o.run.id || '' } : null;
+          this.ticket = (o.run && o.run.ticket) || null;
+          this.ticketAt = (o.run && o.run.ticketAt) || 0;
+        }
+      } catch (e) {}
+    },
+    save() {
+      const run = this.run ? { score: this.run.score, at: this.run.at, id: this.run.id, ticket: this.ticket || '', ticketAt: this.ticketAt || 0 } : null;
+      LS.set(LB_KEY, JSON.stringify({ token: this.token, run }));
+    },
+    headers() {
+      const h = { 'Content-Type': 'application/json' };
+      if (this.token) h['Authorization'] = 'Bearer ' + this.token;
+      return h;
+    },
+    async call(path, body, method) {
+      const opt = { method: method || (body ? 'POST' : 'GET'), headers: this.headers() };
+      if (body) opt.body = JSON.stringify(body);
+      let res;
+      try {
+        res = await fetch(LB_API + path, opt);
+      } catch (e) {
+        const err = new Error('连不上排行榜服务器'); err.offline = true; throw err;
+      }
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok || !data || data.ok === false) {
+        const err = new Error((data && data.error) || ('服务器返回 ' + res.status));
+        err.status = res.status;
+        if (res.status === 401 && path !== '/api/login' && path !== '/api/register') { this.token = ''; this.me = null; this.save(); }
+        throw err;
+      }
+      if (data.rules) this.rules = data.rules;
+      if (data.me) this.me = data.me;
+      return data;
+    },
+    // 开局：向服务器领这张本局的开局券（不用登录；断网/没服务器时静默失败，结算时还能补领）
+    requestTicket() {
+      this.ticket = null; this.ticketAt = 0;
+      const p = this.call('/api/runstart', {}, 'POST').then((r) => {
+        if (r && r.ticket) { this.ticket = r.ticket; this.ticketAt = r.at || Date.now(); }
+        return this.ticket;
+      }).catch(() => { this.ticket = null; return null; });
+      this.ticketPending = p;
+      return p;
+    },
+    // 记下一局得分（先挂着，等玩家自己选上传还是换代币；顺手刷新一下 me）
+    record(score) {
+      const v = Math.floor(Number(score) || 0);
+      if (v <= 0) { this.run = null; this.save(); return Promise.resolve({ run: null }); }
+      this.run = { score: v, at: Date.now(), id: 'run-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) };
+      this.save();
+      if (this.token) this.call('/api/me').catch(() => {});
+      return Promise.resolve({ run: this.run });
+    },
+    // 结算/处理前确保有券：开局时领的那张；没有就现在补领一张（只给还没处理的本局）
+    async ensureTicket() {
+      if (this.ticket) return this.ticket;
+      if (this.ticketPending) { try { await this.ticketPending; } catch (e) {} }
+      if (this.ticket) return this.ticket;
+      try { await this.requestTicket(); } catch (e) {}
+      return this.ticket;
+    },
+    // 清掉挂着的本局得分（已处理 / 开新一局作废）
+    clearRun() { this.run = null; this.ticket = null; this.ticketAt = 0; this.save(); },
+    // 上传本局得分到排行榜（只保留最高一局：比现有榜分高才替换）
+    async uploadRun() {
+      if (!this.token) throw new Error('先登录星海榜');
+      await this.ensureTicket();
+      const r = await this.call('/api/run', { action: 'upload', score: this.run.score, runId: this.run.id, ticket: this.ticket || '' });
+      if (r && r.me) this.me = r.me;
+      this.clearRun();
+      if (!r.me) this.me = null;
+      return r;
+    },
+    // 把本局得分换成代币：每局最多 5 枚，想少换可以，剩下的作废
+    async redeemRun(tokens) {
+      if (!this.token) throw new Error('先登录星海榜');
+      await this.ensureTicket();
+      const r = await this.call('/api/run', { action: 'redeem', tokens, score: this.run.score, runId: this.run.id, ticket: this.ticket || '' });
+      if (r && r.me) this.me = r.me;
+      this.clearRun();
+      return r;
+    },
+    setSession(token, me) {
+      this.token = token || '';
+      this.me = me || null;
+      this.save();
+    },
+    logout() {
+      const t = this.token;
+      this.token = ''; this.me = null;
+      this.save();
+      if (t) this.call('/api/logout', {}, 'POST').catch(() => {});
+    }
+  };
+  LB.load();
+
+  // 结果页：本局得分怎么处理（整局二选一：上传到排行榜 / 按 1000 分 = 1 枚代币换代币）
+  // 结算页和星海榜页都能选；再开下一局时还没处理的本局得分作废
+  function renderResultRun(msgOverride) {
+    if (!resultRun) return;
+    const run = LB.run;
+    if (state !== 'result') { resultRun.hidden = true; resultRun.innerHTML = ''; return; }
+    if (!run) {
+      // 本局得分已经处理掉了（上传 / 换代币）：只留一句结果提示
+      if (msgOverride && msgOverride.text) {
+        resultRun.hidden = false;
+        resultRun.innerHTML = '<div class="rr-msg' + (msgOverride.err ? ' err' : '') + '">' + msgOverride.text + '</div>';
+      } else { resultRun.hidden = true; resultRun.innerHTML = ''; }
+      return;
+    }
+    const per = (LB.rules && LB.rules.tokenPerPoints) || 1000;
+    const maxTokensPerRun = (LB.rules && LB.rules.maxTokensPerRun) || 5;
+    const uploadCap = (LB.rules && LB.rules.uploadCap) || 26710;
+    // 每局最多换 5 枚（分数够多也只能换 5 枚）；上传时超过 26710 按 26710 算
+    const maxTokens = Math.min(maxTokensPerRun, Math.floor(run.score / per));
+    const credited = Math.min(run.score, uploadCap);
+    const logged = !!LB.token;
+    resultRun.hidden = false;
+    let html = '本局得分 <b>' + run.score + '</b> · 选一种去处（开下一局前有效）';
+    if (!logged) {
+      html += '<div class="rr-note" style="margin-top:6px">还没登录：先登录星海榜，再决定上传（封顶 ' + ((LB.rules && LB.rules.uploadCap) || 26710) + ' 分）或换代币（每局最多 ' + ((LB.rules && LB.rules.maxTokensPerRun) || 5) + ' 枚） · <a id="lbLink" role="button">打开星海榜</a></div>';
+      resultRun.innerHTML = html;
+      const a = $('lbLink');
+      if (a) a.addEventListener('click', () => { location.href = 'leaderboard.html'; });
+      return;
+    }
+    html += '<div class="rr-row">' +
+      '<button class="rr-btn" id="rrUpload" type="button">上传到排行榜</button>' +
+      (maxTokens > 0
+        ? '<span class="rr-redeem"><input class="rr-num" id="rrNum" type="number" min="1" max="' + maxTokens + '" step="1" inputmode="numeric" value="' + maxTokens + '" aria-label="换几枚代币"><button class="rr-btn" id="rrRedeem" type="button">换代币</button></span>'
+        : '') +
+      '</div>';
+    html += '<div class="rr-note" style="margin-top:6px">' +
+      (maxTokens > 0
+        ? '上传：榜分只保留最高的一局，比现在高才替换' + (run.score > uploadCap ? '（本局超过 ' + uploadCap + ' 分按 ' + uploadCap + ' 分算）' : '') + ' · 换代币：' + per + ' 分 = 1 枚，每局最多 ' + maxTokensPerRun + ' 枚（想少换可以，本局最多 ' + maxTokens + ' 枚），剩下的分作废'
+        : '本局不足 ' + per + ' 分，换不了代币，只能上传到排行榜（只保留最高的一局）') +
+      '</div>';
+    html += '<div class="rr-msg' + (msgOverride && msgOverride.err ? ' err' : '') + '" id="rrMsg">' + (msgOverride && msgOverride.text ? msgOverride.text : '') + '</div>';
+    resultRun.innerHTML = html;
+    const upBtn = $('rrUpload'), rdBtn = $('rrRedeem');
+    const msgEl = $('rrMsg');
+    if (upBtn) upBtn.addEventListener('click', async () => {
+      if (LB.busy) return;
+      LB.busy = true; upBtn.disabled = true; if (rdBtn) rdBtn.disabled = true;
+      try {
+        const r = await LB.uploadRun();
+        LB.busy = false;
+        renderResultRun({ text: r.msg || '已上传到排行榜' });
+      } catch (e) {
+        LB.busy = false; upBtn.disabled = false; if (rdBtn) rdBtn.disabled = false;
+        if (msgEl) { msgEl.textContent = (e && e.message) || '上传失败'; msgEl.classList.add('err'); }
+      }
+    });
+    if (rdBtn) rdBtn.addEventListener('click', async () => {
+      if (LB.busy) return;
+      const numEl = $('rrNum');
+      const n = Math.floor(Number(numEl && numEl.value));
+      if (!isFinite(n) || n < 1) { if (msgEl) { msgEl.textContent = '先填要换几枚代币（1～' + maxTokens + '）'; msgEl.classList.add('err'); } return; }
+      if (n > maxTokens) { if (msgEl) { msgEl.textContent = '本局最多能换 ' + maxTokens + ' 枚代币（每局上限 ' + maxTokensPerRun + ' 枚）'; msgEl.classList.add('err'); } return; }
+      LB.busy = true; rdBtn.disabled = true; if (upBtn) upBtn.disabled = true;
+      try {
+        const r = await LB.redeemRun(n);
+        LB.busy = false;
+        renderResultRun({ text: r.msg || ('换到 ' + n + ' 枚代币') });
+      } catch (e) {
+        LB.busy = false; rdBtn.disabled = false; if (upBtn) upBtn.disabled = false;
+        if (msgEl) { msgEl.textContent = (e && e.message) || '兑换失败'; msgEl.classList.add('err'); }
+      }
+    });
+  }
+
+  // 时间相关的得分倍率：剩余时间 > 30 秒 ×0.5；剩余时间 < 10 秒 ×2；其余 ×1
+  function scoreTimeMult() {
+    if (remaining > TIME_HIGH) return 0.5;
+    if (remaining < TIME_LOW) return 2;
+    return 1;
   }
   // 每一次得分都换回时间：不管这一次拿了几分，都 +0.2s
+  // 得分先乘时间倍率：×0.5 时的半分零头攒在 scoreFrac 里，两次半分合成 1 分进总分
+  // 返回 { add: 这次实际进总分的整数分, raw: 这次乘完倍率的分值 }
   function gainScore(pts) {
-    if (!(pts > 0)) return;
-    score += pts;
+    if (!(pts > 0)) return { add: 0, raw: 0 };
+    const raw = pts * scoreTimeMult();
+    const before = score;
+    scoreFrac = Math.round((scoreFrac + raw) * 1000) / 1000;
+    const whole = Math.floor(scoreFrac + 1e-9);
+    scoreFrac = Math.round((scoreFrac - whole) * 1000) / 1000;
+    score += whole;
     deadline += SCORE_TIME * 1000;
     timeEarned += SCORE_TIME;
+    return { add: score - before, raw };
+  }
+  // 飘字用：这次进分 >0 就写进分，否则写「+0.5」这样的零头
+  function scoreTag(g) {
+    if (!g) return '+0';
+    if (g.add > 0) return '+' + g.add;
+    return '+0.5';
   }
 
   function collectFirefly(i) {
@@ -1907,13 +2263,12 @@ h1{
     if (isCake) {
       // 蛋糕卷：加分、补能量，然后时间暂停去把剩下的光点全接了
       cakes += 1;
-      const pts = CAKE_SCORE * mult * burnBonus;
-      gainScore(pts);
+      const pts = gainScore(CAKE_SCORE * mult * burnBonus);
       energy = Math.min(BURN_MAX, energy + CAKE_ENERGY);
       burst(f.x, f.y, true);
       floats.push({
         x: f.x, y: f.y, age: 0, life: 1.1,
-        text: '+' + pts + ' · 时间暂停',
+        text: scoreTag(pts) + ' · 时间暂停',
         color: '#ffdfa8'
       });
       if (floats.length > 24) floats.shift();
@@ -1925,8 +2280,7 @@ h1{
     if (f.type === 'white') {
       // 白色光团：得分翻倍；自然生成的那颗还给 10 秒无敌，
       // 大型终末掉的那颗（noShield）不给无敌——伙伴明确要求
-      const pts = WHITE_SCORE * mult * (dblLeft > 0 ? 2 : 1);
-      gainScore(pts);
+      const pts = gainScore(WHITE_SCORE * mult * (dblLeft > 0 ? 2 : 1));
       caught += 1;
       energy = Math.min(BURN_MAX, energy + 20);
       dblLeft = Math.max(dblLeft, WHITE_TIME);
@@ -1958,14 +2312,13 @@ h1{
     comboActive = 2.6;
     if (combo > bestCombo) bestCombo = combo;
     const base = f.type === 'gold' ? 2 : 1;
-    const pts = base * mult * (dblLeft > 0 ? 2 : 1) * burnBonus;
-    gainScore(pts);
+    const pts = gainScore(base * mult * (dblLeft > 0 ? 2 : 1) * burnBonus);
     caught += 1;
     energy = Math.min(BURN_MAX, energy + (f.type === 'gold' ? 9 : 5));
     burst(f.x, f.y, f.type === 'gold');
     floats.push({
       x: f.x, y: f.y, age: 0, life: 0.9,
-      text: '+' + pts + ' · +0.2s',
+        text: scoreTag(pts) + ' · +0.2s',
       color: f.type === 'gold' ? '#ffe7a8' : '#c9fff0'
     });
     if (floats.length > 24) floats.shift();
@@ -1981,13 +2334,17 @@ h1{
     return state === 'playing' && !burning && energy >= BURN_MAX;
   }
   // 燃烧中再点一次 → 全场时停（大型终末不受影响）
+  // 只能由自己点的完全燃烧发动；吃蛋糕卷送的那次燃烧（burnFree）不能发动时停
   function canStopTime() {
-    return state === 'playing' && burning && stopLeft <= 0;
+    return state === 'playing' && burning && !burnFree && stopLeft <= 0;
   }
   function startTimeStop() {
     if (!canStopTime()) return;
     stopLeft = Math.min(STOP_TIME, Math.max(1, remaining));
     stopUsed += 1;
+    scorchUsed = false;       // 新一次时停：焦土作战还没用
+    // 给场上所有小型终末做标记
+    for (const e of enemies) e.marked = (!e.big && e.dying <= 0);
     app.classList.add('stopped');
     floats.push({
       x: player.x, y: player.y, age: 0, life: 1.5,
@@ -1999,16 +2356,42 @@ h1{
   }
   function endTimeStop() {
     stopLeft = 0;
+    scorchUsed = false;
+    for (const e of enemies) e.marked = false;
     app.classList.remove('stopped');
   }
+  // 时停期间点【焦土作战】：锁定所有小型终末 → 点对点冲刺逐个击杀（照常给分、加时）→ 冲刺结束回原位；期间绝对无敌
+  function scorch() {
+    if (state !== 'playing' || stopLeft <= 0 || scorchUsed || rush > 0) return;
+    scorchUsed = true;
+    let n = 0;
+    for (const e of enemies) {
+      if (e.big || e.dying > 0) continue;
+      e.marked = true;
+      n += 1;
+    }
+    if (n <= 0) { toast('焦土作战 · 场上没有可标记的终末'); return; }
+    rushFrom = { x: player.x, y: player.y };
+    rush = 0.0001;
+    rushMode = 'scorch';
+    app.classList.add('rush');
+    hud.classList.add('frozen');
+    toast('焦土作战 · 锁定 ' + n + ' 只终末 · 冲刺击杀 · 绝对无敌');
+  }
   function startBurn() {
-    // 燃烧中再点：发动时停
-    if (state === 'playing' && burning) { startTimeStop(); return; }
+    // 时停中：按钮就是【焦土作战】
+    if (state === 'playing' && stopLeft > 0) { scorch(); return; }
+    // 燃烧中再点：发动时停（蛋糕卷送的那次燃烧不能释放时停）
+    if (state === 'playing' && burning) {
+      if (burnFree) { Sound.denied(); toast('蛋糕卷送的燃烧 · 不能发动时停'); return; }
+      startTimeStop(); return;
+    }
     if (!canBurn()) {
       if (state === 'playing' && !burning) toast('再接几只萤火，能量就满了');
       return;
     }
     burning = true;
+    burnFree = false;
     burnLeft = Math.min(BURN_TIME, Math.max(2, remaining)) + burnBonusPend;
     burnBonusPend = 0;
     energy = BURN_MAX;
@@ -2029,7 +2412,8 @@ h1{
     if (!burning) return;
     burning = false;
     burnLeft = 0;
-    energy = 0;
+    if (!burnFree) energy = 0;   // 吃蛋糕卷点亮的那次燃烧不消耗原有能量，烧完照旧留着
+    burnFree = false;
     // 火刚灭的一瞬间不算数：给 0.4 秒把贴在身上的终末弹开，免得「刚好烧完就死」
     graceLeft = 0.4;
     app.classList.remove('burning');
@@ -2045,6 +2429,13 @@ h1{
     if (el !== shownElapsed && state === 'playing') {
       shownElapsed = el;
       elapsedVal.innerHTML = '已过 <b>' + el + '</b>s';
+    }
+    // 得分倍率提示：剩余 >30 秒 ×0.5，剩余 <10 秒 ×2（只在局内显示）
+    const tmNow = state === 'playing' ? scoreTimeMult() : 0;
+    if (tmNow !== shownTimeMult) {
+      shownTimeMult = tmNow;
+      timeMultVal.textContent = tmNow < 1 ? '得分 ×0.5' : tmNow > 1 ? '得分 ×2' : '';
+      timeMultVal.style.color = tmNow < 1 ? 'rgba(255,180,140,.78)' : 'rgba(142,245,208,.85)';
     }
     timeFill.style.transform = 'scaleX(' + clamp(remaining / TOTAL, 0, 1).toFixed(4) + ')';
     const showCombo = combo >= 2 && state === 'playing';
@@ -2073,16 +2464,17 @@ h1{
       burnFill.style.transform = 'scaleX(' + clamp(energy / BURN_MAX, 0, 1).toFixed(3) + ')';
     }
     let label;
-    if (burning && stopLeft > 0) label = '时停 · ' + stopLeft.toFixed(1) + 's';
+    if (stopLeft > 0) label = (scorchUsed ? '焦土作战 · 已执行 ' : '焦土作战 · ') + stopLeft.toFixed(1) + 's';
+    else if (burning && burnFree) label = '完全燃烧 · ' + burnLeft.toFixed(1) + 's';
     else if (burning && stopLeft <= 0) label = '再点一次 · 时停 ' + STOP_TIME + 's';
     else if (burning) label = '完全燃烧 · ' + burnLeft.toFixed(1) + 's';
     else if (ready) label = '完全燃烧 · 点击发动';
     else label = '完全燃烧';
     if (label !== shownBurnLabel) { shownBurnLabel = label; burnLabel.textContent = label; }
     burnBtn.classList.toggle('on', state === 'playing');
-    burnBtn.classList.toggle('ready', ready || (burning && stopLeft <= 0));
-    burnBtn.classList.toggle('active', burning);
-    burnBtn.setAttribute('aria-label', burning ? '完全燃烧进行中，再点一次可发动全场时停' : ready ? '完全燃烧已就绪，点击发动' : '完全燃烧能量 ' + Math.round(energy) + ' / ' + BURN_MAX);
+    burnBtn.classList.toggle('ready', ready || (burning && !burnFree && stopLeft <= 0) || (stopLeft > 0 && !scorchUsed));
+    burnBtn.classList.toggle('active', burning || stopLeft > 0);
+    burnBtn.setAttribute('aria-label', stopLeft > 0 ? (scorchUsed ? '焦土作战已执行' : '点击发动焦土作战，冲刺击杀所有被标记的终末') : burning && burnFree ? '完全燃烧进行中（蛋糕卷送的燃烧不能发动时停）' : burning ? '完全燃烧进行中，再点一次可发动全场时停' : ready ? '完全燃烧已就绪，点击发动' : '完全燃烧能量 ' + Math.round(energy) + ' / ' + BURN_MAX);
   }
   function setHud(show) {
     hud.classList.toggle('on', show);
@@ -2097,9 +2489,8 @@ h1{
   let coachTimer = 0;
   function start() {
     if (state === 'playing' || state === 'dying') return;
-    Sound.init();
-    Sound.resume();
-    BGM.start();
+    // 音频只是锦上添花：就算浏览器拦住了 AudioContext / BGM，也不能挡住开局
+    try { Sound.init(); Sound.resume(); BGM.start(); } catch (e) {}
     startBtn.blur();
     againBtn.blur();
 
@@ -2109,17 +2500,25 @@ h1{
     resultEl.classList.remove('show');
     setHud(true);
 
-    score = 0; caught = 0; cakes = 0; kills = 0; shownScore = -1; shownTime = -1; shownElapsed = -1;
+    score = 0; caught = 0; cakes = 0; kills = 0; shownScore = -1; shownTime = -1; shownElapsed = -1; shownTimeMult = 0; scoreFrac = 0;
+    // 再开下一局：上一局还没处理（没上传也没换代币）的得分作废；顺手领这一局的开局券（反作弊）
+    if (LB.run) LB.clearRun();
+    LB.requestTicket();
+    if (resultRun) { resultRun.hidden = true; resultRun.innerHTML = ''; }
+    scorchUsed = false; lastTap = 0;
     lastScoreMilestone = 0; burnBonusPend = 0;
     combo = 0; bestCombo = 0; comboActive = 0;
-    energy = 0; burning = false; burnLeft = 0; burnCount = 0;
+    energy = 0; burning = false; burnLeft = 0; burnCount = 0; burnFree = false;
     shownEnergy = -1; shownBurnLabel = ''; burnNotice = false;
     died = false; timeEarned = 0; dangerOn = false; graceLeft = 0;
+    deathCount = 0;
+    clearTimeout(reviveTimer);
+    if (reviveBanner) { reviveBanner.classList.remove('show'); reviveBanner.innerHTML = ''; }
     invLeft = 0; dblLeft = 0; shownBless = '';
     stopLeft = 0; stopUsed = 0; burnTotal = 0; pendingBig = false;
     app.classList.remove('burning', 'danger', 'dead', 'rush', 'blessed', 'stopped');
     hud.classList.remove('frozen');
-    rush = 0;
+    rush = 0; rushMode = '';
     cakeTimer = rand(CAKE_GAP_MIN, CAKE_GAP_MAX);
     whiteTimer = rand(WHITE_GAP_MIN, WHITE_GAP_MAX);
     runTime = 0;
@@ -2149,6 +2548,8 @@ h1{
     coachTimer = setTimeout(() => coach.classList.remove('show'), 3600);
 
     Sound.start();
+    // 点【再追一次】开的新一局：开场中央显示【萤火 终将重燃】
+    if (fromAgain) showReviveBanner('萤火 终将重燃', '');
   }
 
   function resultText(n) {
@@ -2179,14 +2580,17 @@ h1{
     app.classList.remove('burning', 'danger', 'rush', 'blessed', 'stopped');
     hud.classList.remove('frozen');
     invLeft = 0; dblLeft = 0;
-    rush = 0;
+    rush = 0; rushMode = '';
 
     const prev = parseInt(LS.get(BEST_KEY) || '0', 10) || 0;
     const isBest = score > prev;
     if (isBest) LS.set(BEST_KEY, String(score));
     const best = Math.max(prev, score);
 
-    resultTitle.textContent = died ? '终末到来' : '星夜将尽';
+    // 结算标题按得分三档（不管是被终末击败还是时间耗尽）：
+    // 1000 分以下【萤光暗淡】· 1000～1999【飞萤之火】· 2000 分及以上【星夜将尽】
+    const failTitle = score < 1000 ? '萤光暗淡' : score < 2000 ? '飞萤之火' : '星夜将尽';
+    resultTitle.textContent = failTitle;
     resultKicker.textContent = died ? 'THE END HAS COME' : 'THE NIGHT ENDS';
     rScore.textContent = score;
     rCaught.textContent = caught;
@@ -2197,6 +2601,19 @@ h1{
       ? '最佳记录 <b>' + best + '</b> · <em>✦ 新纪录</em>'
       : '最佳记录 <b>' + best + '</b>';
     resultEl.classList.add('show');
+    clearTimeout(reviveTimer);
+    if (reviveBanner) reviveBanner.classList.remove('show');
+
+    // 星海榜：本局得分先挂着（不自动入账），由玩家自己选「上传到排行榜」还是「换成代币」
+    // 结算页和星海榜页都能选；再开下一局还没处理就作废
+    if (score > 0) {
+      LB.record(score);
+      // 顺带刷新一下登录状态与规则（拿到 tokenPerPoints），回来再画选项
+      if (LB.token) LB.call('/api/me').catch(() => {}).finally(() => { if (state === 'result') renderResultRun(); });
+      renderResultRun();
+    } else if (resultRun) {
+      resultRun.hidden = true; resultRun.innerHTML = '';
+    }
 
     // 回到环境萤火
     fireflies.length = 0;
@@ -2222,14 +2639,34 @@ h1{
     if (e.target && e.target.closest && e.target.closest('#nfcModal')) return;
     if (state === 'playing') setTarget(e.clientX, e.clientY);
     Sound.resume();
+    // 双击屏幕 / 鼠标：快速发动【完全燃烧】或【时间暂停】
+    if (state === 'playing' && rush <= 0) {
+      const nowT = performance.now();
+      const dxp = e.clientX - lastTapX, dyp = e.clientY - lastTapY;
+      if (nowT - lastTap < 320 && dxp * dxp + dyp * dyp < 44 * 44) {
+        lastTap = 0;
+        if (stopLeft > 0) startBurn();        // 时停中双击 → 焦土作战
+        else if (burning) startBurn();        // 燃烧中双击 → 时停
+        else if (energy >= BURN_MAX) startBurn();   // 能量满双击 → 完全燃烧；能量没满就什么都不做
+      } else {
+        lastTap = nowT; lastTapX = e.clientX; lastTapY = e.clientY;
+      }
+    }
   }, { passive: true });
   canvas.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
   app.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  startBtn.addEventListener('click', start);
-  againBtn.addEventListener('click', start);
+  let fromAgain = false;
+  startBtn.addEventListener('click', () => { fromAgain = false; start(); });
+  againBtn.addEventListener('click', () => { fromAgain = true; start(); if (state !== 'playing') fromAgain = false; });
   shareBtn.addEventListener('click', share);
   burnBtn.addEventListener('click', startBurn);
+  lbBtns.forEach((b) => b.addEventListener('click', () => {
+    if (state === 'playing') { toast('先打完这一局，再去星海榜'); return; }
+    location.href = 'leaderboard.html';
+  }));
+  // 开局前顺手刷新一下登录状态（上一局没处理的得分留在本地，等你在结算页或星海榜页选去处）
+  if (LB.token) LB.call('/api/me').catch(() => {});
   muteBtn.addEventListener('click', () => {
     Sound.enabled = !Sound.enabled;
     LS.set(SOUND_KEY, Sound.enabled ? '1' : '0');
@@ -2375,6 +2812,17 @@ h1{
       if (rush > 0) {
         deadline += dt * 1000;                      // 倒计时原地不动
         remaining = Math.max(0, (deadline - performance.now()) / 1000);
+        // 焦土作战的冲刺：时停与燃烧照常走表（只有蛋糕卷那次扫光才冻结它们）
+        if (rushMode === 'scorch') {
+          if (stopLeft > 0) {
+            stopLeft = Math.max(0, stopLeft - dt);
+            if (stopLeft <= 0) endTimeStop();
+          }
+          if (burning) {
+            burnLeft -= dt;
+            if (burnLeft <= 0) { stopBurn(); toast('完全燃烧结束'); }
+          }
+        }
         stepRush(dt);
         // 无敌期间也照常拾取（扫光本身就是一路吃过去）
         for (let i = fireflies.length - 1; i >= 0; i--) {
@@ -2385,11 +2833,13 @@ h1{
         }
         // 无敌 = 撞上去也能把终末烧掉（伙伴：无敌状态下可以击败敌人）
         updateEnemies(dt, t);
+        // 冲刺期间只击杀被锁定的目标（蛋糕卷锁全体含大型；焦土作战锁小型），大型用强制击杀
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
-          if (e.dying > 0 || e.age < e.born) continue;
-          const reach = 30 + e.r;
-          if (dist2(player.x, player.y, e.x, e.y) <= reach * reach) killEnemy(i);
+          if (e.dying > 0 || !e.marked) continue;
+          if (rushMode === 'scorch' && e.big) continue;
+          const reach = 26 + e.r;
+          if (dist2(player.x, player.y, e.x, e.y) <= reach * reach) killEnemy(i, true);
         }
         updateHud();
         updateFireflies(dt, t);
@@ -2462,12 +2912,14 @@ h1{
         pendingBig = true;
         toast('得分 ' + (milestone * BIG_PER_SCORE) + ' · 大型终末降临');
       }
-      // 5 只普通终末靠近 → 融合成一只大型终末
+      // 3 只普通终末靠近 → 在融合位置生成一只大型终末
       tryFuse();
       // 时停：全场时间暂停——倒计时不动、普通终末冻结、大型终末照常追
       if (stopLeft > 0) {
         deadline += dt * 1000;
         stopLeft = Math.max(0, stopLeft - dt);
+        // 时停期间新出现的小型终末也一并锁定（焦土作战执行完后就不再标记新来的）
+        if (!scorchUsed) for (const e of enemies) if (!e.big && e.dying <= 0) e.marked = true;
         if (stopLeft <= 0) endTimeStop();
       }
       remaining = Math.max(0, (deadline - performance.now()) / 1000);
@@ -2499,10 +2951,16 @@ h1{
       for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
         if (e.dying > 0 || e.age < e.born) continue;
+        if (rush > 0) continue;   // 本帧刚吃到蛋糕卷切进冲刺：碰撞交给冲刺分支的锁定击杀
         const reach = (burning || invLeft > 0 ? 30 : 20) + e.r;
         if (dist2(player.x, player.y, e.x, e.y) > reach * reach) continue;
+        // 时停期间属于绝对无敌：任何终末都打不死你（小型终末燃烧中碰到照常击碎，其余交给【焦土作战】）
+        if (stopLeft > 0) {
+          if (!e.big && (burning || invLeft > 0)) killEnemy(i);
+          continue;
+        }
         if (e.big) {
-          // 大型终末：烧不掉，撞上就死（庇护无敌或无敌扫光期间除外）
+          // 大型终末：烧不掉，撞上就死（庇护无敌、无敌扫光期间除外）
           if (invLeft > 0 || rush > 0) continue;
           die();
           return;
@@ -2605,8 +3063,10 @@ h1{
     rzTimer = setTimeout(resize, 120);
   });
 
-  // 方便自动化验证 / 调试（不影响正常游玩）
-  window.Firefly = {
+  // 方便自动化验证 / 调试（不影响正常游玩）；反作弊：正常游玩不再暴露调试入口（?debug=1 或 localhost 才挂）
+  // 反作弊：调试入口只在本地（file:// 双击打开 或 localhost / 127.0.0.1）才挂；放到公网上别人打不开
+  const DEBUG_API = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  window.Firefly = window.Firefly || (DEBUG_API ? {
     get state() { return state; },
     get score() { return score; },
     get caught() { return caught; },
@@ -2626,6 +3086,8 @@ h1{
     get playerPos() { return player; },    // 调试用
     get fireflyList() { return fireflies; }, // 调试用
     get rushing() { return rush; },
+    get rushMode() { return rushMode; },
+    get markedCount() { return enemies.filter((e) => e.marked && e.dying <= 0).length; },
     get invLeft() { return invLeft; },
     get dblLeft() { return dblLeft; },
     get runTime() { return runTime; },
@@ -2633,8 +3095,24 @@ h1{
     get stopLeft() { return stopLeft; },
     get stopUsed() { return stopUsed; },
     get burnTotal() { return burnTotal; },
+    get scorchUsed() { return scorchUsed; },
+    get timeMult() { return scoreTimeMult(); },
+    get scoreFrac() { return scoreFrac; },
+    get total() { return TOTAL; },
+    get deathCount() { return deathCount; },
+    get reviveBannerText() { return reviveBanner ? reviveBanner.textContent : ''; },
+    get reviveBannerShown() { return !!(reviveBanner && reviveBanner.classList.contains('show')); },
+    // 调试：强制下一次复活判定用某个随机值（0～1）；传 null 恢复真随机
+    debugSetReviveRoll(v) { reviveRoll = (v == null) ? Math.random : () => v; },
+    // 调试：直接跑一次 die()（模拟被终末撞上）
+    debugDie() { die(); },
+    // 调试：直接改能量 / 燃烧剩余秒数（验证复活燃烧不扣能量、二次复活给 3 秒）
+    debugSetEnergy(v) { energy = v; shownEnergy = -1; },
+    debugSetBurnLeft(v) { burnLeft = v; },
     // 调试：直接跳到某个局内时间，用来验证「45 秒后加压」
     debugSetRunTime(v) { runTime = v; },
+    // 调试：直接改剩余秒数，用来验证时间得分倍率
+    debugSetRemaining(v) { remaining = v; deadline = performance.now() + v * 1000; },
     // 调试：直接把分数设成某个值（验证里程碑）
     setScore(v) { score = v; shownScore = -1; },
     get bgm() {
@@ -2662,7 +3140,7 @@ h1{
         enemies: enemies.map((e) => ({ x: Math.round(e.x), y: Math.round(e.y), r: +e.r.toFixed(1), age: +e.age.toFixed(2), born: e.age < e.born, big: !!e.big, dying: e.dying }))
       };
     }
-  };
+  } : {});
 
   boot();
 })();
