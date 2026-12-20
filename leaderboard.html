@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<title>星海榜 · 流萤 点燃星海</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.35' stop-color='%238ef5d0'/%3E%3Cstop offset='1' stop-color='%238ef5d0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='32' fill='url(%23g)'/%3E%3C/svg%3E">
+<style>
+:root{
+  --mint:#8ef5d0; --mint-dim:rgba(142,245,208,.55);
+  --gold:#ffe6a6; --flame:#ffb774; --ember:#ff6a60;
+  --ink:#eaf7f4; --ink-dim:rgba(212,236,231,.66);
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+[hidden]{display:none!important;}
+html{min-height:100%;}
+body{
+  min-height:100vh;overflow-x:hidden;
+  background:
+    radial-gradient(1000px 700px at 80% -10%, rgba(26,82,92,.5), transparent 62%),
+    radial-gradient(900px 680px at 8% 108%, rgba(22,58,94,.45), transparent 58%),
+    #04070d;
+  color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6;
+  padding:calc(env(safe-area-inset-top) + 18px) 14px calc(env(safe-area-inset-bottom) + 30px);
+}
+.wrap{max-width:560px;margin:0 auto;}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:14px;}
+h1{font-family:var(--serif);font-weight:600;font-size:26px;letter-spacing:.14em;color:#f4fffb;text-shadow:0 0 24px rgba(142,245,208,.3);}
+.sub{font-size:11px;letter-spacing:.24em;color:var(--mint-dim);margin-bottom:4px;}
+.card{
+  background:linear-gradient(160deg, rgba(14,36,38,.82), rgba(6,16,22,.92));
+  border:1px solid rgba(142,245,208,.2);border-radius:20px;
+  padding:16px 16px 14px;margin-bottom:12px;
+  box-shadow:0 18px 50px rgba(0,0,0,.35), inset 0 0 60px rgba(142,245,208,.04);
+}
+h2{font-family:var(--serif);font-weight:600;font-size:15px;letter-spacing:.12em;color:#f0fffb;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+h2 .badge{font-family:var(--sans);font-weight:400;font-size:10px;letter-spacing:.08em;padding:2px 8px;border-radius:999px;border:1px solid rgba(142,245,208,.25);color:rgba(200,236,226,.7);}
+h2 .badge.rw{font-family:ui-monospace,Consolas,"SFMono-Regular",monospace;font-size:11px;letter-spacing:.03em;color:#ffe6a6;border-color:rgba(255,230,166,.45);cursor:pointer;user-select:text;-webkit-user-select:text;white-space:nowrap;}
+h2 #meReward{font-family:var(--sans);font-weight:400;font-size:10.5px;letter-spacing:.04em;color:rgba(255,230,166,.85);display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.muted{color:var(--ink-dim);font-size:12px;letter-spacing:.03em;}
+.small{font-size:11.5px;color:rgba(200,230,224,.55);letter-spacing:.04em;}
+.good{color:var(--mint);}
+.warn{color:#ffcf8a;}
+.bad{color:#ff9d93;}
+.big-num{font-family:var(--serif);font-size:26px;line-height:1.1;color:#f4fffc;font-variant-numeric:tabular-nums;}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;}
+.stat-box{flex:1 1 100px;min-width:100px;padding:10px 12px;border-radius:14px;background:rgba(4,14,16,.55);border:1px solid rgba(142,245,208,.12);}
+.stat-box .lab{font-size:10.5px;letter-spacing:.16em;color:rgba(200,230,224,.5);}
+form{display:flex;flex-direction:column;gap:9px;}
+input[type=text],input[type=password],input[type=number]{
+  width:100%;padding:11px 13px;border-radius:12px;border:1px solid rgba(142,245,208,.22);
+  background:rgba(4,14,16,.7);color:#e6fff8;font-size:15px;font-family:var(--sans);outline:none;
+  -webkit-appearance:none;appearance:none;
+}
+input:focus{border-color:rgba(142,245,208,.6);}
+.btn{
+  padding:11px 18px;border-radius:999px;border:1px solid rgba(142,245,208,.45);
+  background:linear-gradient(180deg, rgba(142,245,208,.16), rgba(142,245,208,.04));
+  color:#e2fff7;font-family:var(--serif);font-size:14px;letter-spacing:.14em;cursor:pointer;
+  -webkit-appearance:none;appearance:none;transition:transform .15s ease, box-shadow .2s ease;
+}
+.btn:hover{box-shadow:0 0 24px rgba(120,241,205,.25);}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;}
+.btn.ghost{background:transparent;color:rgba(214,244,238,.75);border-color:rgba(142,245,208,.22);font-family:var(--sans);letter-spacing:.04em;font-size:13px;}
+.btn.danger{border-color:rgba(255,120,110,.5);color:#ffd2cc;}
+.btn.sm{padding:7px 13px;font-size:12px;letter-spacing:.06em;}
+.btn-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px;}
+.link{color:var(--mint);text-decoration:underline;cursor:pointer;background:none;border:none;font:inherit;padding:0;}
+.inline{display:flex;gap:8px;}
+.inline input{flex:1;min-width:0;}
+.toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%) translateY(10px);
+  padding:10px 18px;border-radius:999px;background:rgba(8,24,22,.94);border:1px solid rgba(142,245,208,.3);
+  font-size:13px;color:#d9fff4;opacity:0;pointer-events:none;transition:opacity .3s, transform .3s;z-index:50;
+  max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%);}
+.toast.err{border-color:rgba(255,120,110,.55);color:#ffd0ca;}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid rgba(142,245,208,.09);font-size:13px;vertical-align:middle;}
+th{font-weight:400;font-size:10.5px;letter-spacing:.14em;color:rgba(200,230,224,.5);}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;}
+td.rank{width:40px;font-family:var(--serif);font-size:16px;color:rgba(200,230,224,.7);}
+tr.top1 td.rank{color:#ffe6a6;}
+tr.top2 td.rank{color:#d8f3ff;}
+tr.top3 td.rank{color:#ffbe9a;}
+tr.me{background:rgba(142,245,208,.07);}
+td .nm{display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;}
+.tag{font-size:9.5px;padding:1px 6px;border-radius:999px;border:1px solid rgba(142,245,208,.3);color:rgba(190,238,222,.8);margin-left:4px;white-space:nowrap;}
+.tag.shield{border-color:rgba(160,220,255,.5);color:#cdeeff;}
+.tag.me{border-color:rgba(255,230,166,.5);color:#ffe6a6;}
+.item{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid rgba(142,245,208,.08);}
+.item:last-child{border-bottom:none;}
+.item .ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-family:var(--serif);font-size:17px;border:1px solid rgba(142,245,208,.22);background:rgba(4,14,16,.6);}
+.item .body{flex:1;min-width:0;}
+.item .name{font-size:13.5px;color:#f0fffb;letter-spacing:.04em;}
+.item .desc{font-size:12px;color:var(--ink-dim);line-height:1.55;margin-top:1px;}
+.item .ctl{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.item .price{font-size:11.5px;color:var(--gold);white-space:nowrap;}
+.item .hold{font-size:10.5px;color:rgba(200,230,224,.5);white-space:nowrap;}
+.item .ctl select.tgt{
+  max-width:118px;padding:5px 6px;border-radius:8px;border:1px solid rgba(142,245,208,.28);
+  background:rgba(4,14,16,.8);color:#d9fff4;font-size:11.5px;font-family:var(--sans);outline:none;
+}
+.code{font-family:ui-monospace,Consolas,"SFMono-Regular",monospace;font-size:13px;letter-spacing:.05em;color:#ffe6a6;cursor:pointer;user-select:text;-webkit-user-select:text;}
+.hr{height:1px;background:rgba(142,245,208,.1);margin:12px 0;}
+.runbox{border:1px solid rgba(142,245,208,.18);border-radius:14px;padding:11px 12px;background:rgba(4,14,16,.5);}
+.runbox .rb-score{font-family:var(--serif);font-size:22px;color:#ffe6a6;}
+.runbox .rb-line{font-size:12px;color:var(--ink-dim);line-height:1.6;margin-top:3px;}
+.runbox .rb-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px;}
+.runbox input.rb-num{width:64px;padding:7px 8px;border-radius:9px;border:1px solid rgba(142,245,208,.28);background:rgba(4,14,16,.8);color:#f2fffb;font-size:13px;text-align:center;font-family:var(--sans);}
+.runbox .rb-btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.runbox .rb-msg{margin-top:7px;font-size:12px;color:#ffe6a6;line-height:1.6;}
+.runbox .rb-msg.err{color:#ff9d93;}
+.runbox .rb-empty{font-size:12px;color:rgba(200,230,224,.5);line-height:1.7;}
+.empty{padding:18px 0;text-align:center;color:rgba(200,230,224,.4);font-size:12.5px;letter-spacing:.06em;}
+#statusLine{font-size:12px;letter-spacing:.04em;min-height:18px;margin-bottom:8px;}
+#statusLine.ok{color:var(--mint);}
+#statusLine.err{color:#ff9d93;}
+footer{font-size:11px;color:rgba(200,230,224,.36);letter-spacing:.06em;text-align:center;line-height:1.9;margin-top:16px;}
+footer a{color:var(--mint);text-decoration:underline;}
+@media (max-width:380px){ .big-num{font-size:22px;} td .nm{max-width:110px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="sub">STAR SEA RANK</div>
+      <h1>星海榜</h1>
+    </div>
+    <div class="btn-row" style="margin-top:0">
+      <a class="btn ghost sm" href="index.html" style="text-decoration:none">回游戏</a>
+    </div>
+  </header>
+
+  <div id="statusLine"></div>
+
+  <!-- 登录 / 注册 -->
+  <section id="authCard" class="card">
+    <h2>登录 <span class="badge">排行榜需要登录</span></h2>
+    <p class="small" style="margin-bottom:10px">账号用来登录；排行榜 ID 是别人在榜上看到的名字，登录后随时可以改。</p>
+    <form id="loginForm" autocomplete="on">
+      <input id="loginUser" type="text" placeholder="账号" autocomplete="username" maxlength="24" required>
+      <input id="loginPass" type="password" placeholder="密码" autocomplete="current-password" maxlength="64" required>
+      <button class="btn" id="loginBtn" type="submit">登录</button>
+    </form>
+    <div class="hr"></div>
+    <form id="regForm" autocomplete="on">
+      <input id="regUser" type="text" placeholder="新账号（至少 2 个字）" autocomplete="username" maxlength="24" required>
+      <input id="regName" type="text" placeholder="排行榜 ID（可留空，默认同账号）" maxlength="16">
+      <input id="regPass" type="password" placeholder="密码（至少 4 位）" autocomplete="new-password" maxlength="64" required>
+      <button class="btn" id="regBtn" type="submit">注册并登录</button>
+    </form>
+  </section>
+
+  <!-- 我的 -->
+  <section id="meCard" class="card" hidden>
+    <h2>我的 <span class="badge" id="meUid"></span><span id="meReward" hidden></span></h2>
+    <div class="stat-row">
+      <div class="stat-box"><div class="lab">排行榜分数<br><span style="font-size:10px;opacity:.6">只保留最高一局</span></div><div class="big-num" id="meScore">0</div></div>
+      <div class="stat-box"><div class="lab">代币</div><div class="big-num" id="meTokens">0</div></div>
+    </div>
+
+    <div class="hr"></div>
+    <h2 style="font-size:13.5px">排行榜 ID <span class="badge">随时可改</span></h2>
+    <div class="inline">
+      <input id="nameInput" type="text" maxlength="16" placeholder="新的排行榜 ID" autocomplete="off">
+      <button class="btn sm" id="renameBtn" type="button">改名</button>
+    </div>
+
+    <div class="hr"></div>
+    <h2 style="font-size:13.5px">本局得分 <span class="badge">整局二选一</span></h2>
+    <div id="runBox"></div>
+
+    <div class="btn-row">
+      <button class="btn ghost sm" id="refreshBtn" type="button">刷新</button>
+      <button class="btn danger sm" id="logoutBtn" type="button">退出登录</button>
+    </div>
+  </section>
+
+  <!-- 排行榜 -->
+  <section class="card">
+    <h2>排行榜 <span class="badge" id="lbCount"></span></h2>
+    <table>
+      <thead><tr><th>#</th><th>玩家</th><th class="r">分数</th></tr></thead>
+      <tbody id="lbBody"></tbody>
+    </table>
+    <div class="empty" id="lbEmpty" hidden>还没有人上榜，抢先占个位置吧。</div>
+  </section>
+
+  <!-- 道具 -->
+  <section class="card">
+    <h2>代币道具 <span class="badge" id="tokenBadge">代币 0</span></h2>
+    <div id="shopBody"></div>
+    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我曾安眠，赤染之茧】30 分钟，其余两个 12 小时。</p>
+  </section>
+
+  <!-- 每月奖励 -->
+  <section class="card">
+    <h2>每月 15 日奖励 <span class="badge">前 5 名</span></h2>
+    <p class="small" style="margin-bottom:8px">每月 15 日（北京时间）结算一次：那一刻排行榜前 5 名各获得一串专属代码（格式 <b>FF-年-月-你的UID-XXXX-XXXX</b>）；<b>结算之后排行榜分数清零</b>（代币、道具、已发出的码都不受影响）。<b>奖励码只在每月 16 日当天显示</b>，而且只出现在你自己的「我的 UID」后面——其他日子、下面这张表里都不显示任何码，别人的码你也看不到。</p>
+    <div id="rewardsBody"></div>
+  </section>
+
+  <footer>
+    流萤 · 点燃星海 同人小游戏 ｜ <a href="index.html">回到游戏</a><br>
+    排行榜是联网的，账号与分数存在服务器上。
+  </footer>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const LS_KEY = 'firefly.lb';
+  // 页面放在服务器同目录时走相对路径；也可以 ?api=https://你的域名 指定
+  const q = new URLSearchParams(location.search);
+  const API = (q.get('api') || '').replace(/\/+$/, '');
+
+  const S = {
+    token: '', me: null, rules: null, lb: [], myRank: 0, total: 0,
+    rewards: [], run: null, clock: 0, loadClockAt: 0, meHasReward: false, busy: false,
+    mineRewards: [],  // 我拿到的每月奖励码（/api/rewards 的 mine）：{ month, rank, score, code, at }
+    rewardView: null  // 服务器判定：{ visible, month } 奖励码只在每月 16 日（北京时间）当天显示
+  };
+
+  let toastTimer = 0;
+  function toast(msg, isErr) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  function setStatus(msg, kind) {
+    const el = $('statusLine');
+    el.textContent = msg || '';
+    el.className = kind || '';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function fmtTime(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts);
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function fmtLeft(ms) {
+    const m = Math.ceil(ms / 60000);
+    const h = Math.floor(m / 60);
+    return h > 0 ? h + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : '') : m + ' 分钟';
+  }
+
+  function loadLocal() {
+    try {
+      const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      S.token = (o && o.token) || '';
+      S.run = (o && o.run && Number(o.run.score) > 0) ? o.run : null;
+    } catch (e) { S.token = ''; S.run = null; }
+  }
+  function saveLocal() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ token: S.token, run: S.run || null })); } catch (e) {}
+  }
+
+  async function call(path, body, method) {
+    const opt = { method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json' } };
+    if (S.token) opt.headers['Authorization'] = 'Bearer ' + S.token;
+    if (body) opt.body = JSON.stringify(body);
+    let res;
+    try { res = await fetch(API + path, opt); }
+    catch (e) { const err = new Error('连不上排行榜服务器，检查一下网络或服务有没有开'); err.offline = true; throw err; }
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data || data.ok === false) {
+      const err = new Error((data && data.error) || ('服务器返回 ' + res.status));
+      err.status = res.status;
+      if (res.status === 401 && path !== '/api/login' && path !== '/api/register' && path !== '/api/logout') {
+        S.token = ''; S.me = null; saveLocal();
+      }
+      throw err;
+    }
+    if (data.rules) S.rules = data.rules;
+    if (data.me) S.me = data.me;
+    return data;
+  }
+
+  // ---------- 渲染 ----------
+  function renderAuth() {
+    const logged = !!S.me;
+    $('authCard').hidden = logged;
+    $('meCard').hidden = !logged;
+    if (!logged) return;
+    $('meUid').textContent = 'UID ' + S.me.uid + (S.myRank ? ' · 第 ' + S.myRank + ' 名' : '');
+    // 奖励码直接接在「我的 UID」后面（同一个 h2 行里）显示：只在每月 16 日（北京时间）当天显示，点一下可复制
+    const rwEl = $('meReward');
+    if (rwEl) {
+      const rv = S.rewardView || { visible: false, month: '' };
+      const mine = (S.mineRewards || []).filter((r) => rv.visible && r.month === rv.month);
+      if (mine.length) {
+        rwEl.hidden = false;
+        rwEl.innerHTML = '奖励码 ' + mine.map((r) =>
+          '<span class="badge rw" data-copy="' + esc(r.code) + '" title="' + esc(r.month + ' · 第 ' + r.rank + ' 名 · 点一下复制') + '">' + esc(r.code) + '</span>'
+        ).join('');
+      } else {
+        rwEl.hidden = true;
+        rwEl.innerHTML = '';
+      }
+    }
+    $('meScore').textContent = S.me.score;
+    $('meTokens').textContent = S.me.tokens;
+    $('nameInput').value = S.me.name;
+    $('tokenBadge').textContent = '代币 ' + S.me.tokens;
+    renderRun();
+  }
+
+  // 本局得分（本地挂着的那一局）：整局二选一——上传到排行榜（只保留最高一局，封顶 26710）或按 1000 分 = 1 枚代币换成代币（每局最多 5 枚）
+  function renderRun(msg) {
+    const box = $('runBox');
+    if (!box) return;
+    if (!S.me) { box.innerHTML = ''; return; }
+    const per = (S.rules && S.rules.tokenPerPoints) || 1000;
+    const maxPerRun = (S.rules && S.rules.maxTokensPerRun) || 5;
+    const uploadCap = (S.rules && S.rules.uploadCap) || 26710;
+    const run = S.run;
+    if (!run) {
+      box.innerHTML = '<div class="rb-empty">现在没有待处理的本局得分。打完一局后，在结算页或这里选它怎么用：' +
+        '整局二选一——<b>上传到排行榜</b>（榜上只保留你最高的一局，单局封顶 ' + uploadCap + ' 分），或按 ' + per + ' 分 = 1 枚代币<b>换成代币</b>（每局最多 ' + maxPerRun + ' 枚，想少换可以，剩下的分作废）；' +
+        '一局只能选一次，再开下一局还没处理就作废。</div>' +
+        (msg ? '<div class="rb-msg' + (msg.err ? ' err' : '') + '">' + msg.text + '</div>' : '');
+      return;
+    }
+    // 每局最多换 5 枚（分数再多也一样）；上传超过 26710 按 26710 算
+    const maxTokens = Math.min(maxPerRun, Math.floor(run.score / per));
+    let html = '<div class="runbox"><div class="rb-score">本局 ' + run.score + ' 分</div>' +
+      '<div class="rb-line">整局二选一，选完这一局就定了（再开下一局还没处理就作废）：</div><div class="rb-row"><div class="rb-btns">' +
+      '<button class="btn sm" id="runUpload" type="button">上传到排行榜</button>';
+    if (maxTokens > 0) {
+      html += '</div></div><div class="rb-row"><input class="rb-num" id="runNum" type="number" min="1" max="' + maxTokens + '" step="1" inputmode="numeric" value="' + maxTokens + '" aria-label="换几枚代币">' +
+        '<button class="btn ghost sm" id="runRedeem" type="button">换代币</button>' +
+        '<span class="rb-line">最多 ' + maxTokens + ' 枚（每局上限 ' + maxPerRun + ' 枚，' + per + ' 分 = 1 枚），剩下的分作废</span>';
+    } else {
+      html += '<span class="rb-line">本局不足 ' + per + ' 分，换不了代币，只能上传</span>';
+    }
+    html += '</div>';
+    html += '<div class="rb-line" style="margin-top:7px">上传：榜分只保留最高的一局，比现在（' + S.me.score + ' 分）高才替换' +
+      (run.score > uploadCap ? '（本局超过 ' + uploadCap + ' 分，按 ' + uploadCap + ' 分算）' : '') +
+      ' · 换过代币的局不能再上传 · 靠改分作弊的会被拒收</div>';
+    if (msg) html += '<div class="rb-msg' + (msg.err ? ' err' : '') + '">' + msg.text + '</div>';
+    html += '</div>';
+    box.innerHTML = html;
+    $('runUpload').addEventListener('click', async () => {
+      if (S.busy) return;
+      S.busy = true; $('runUpload').disabled = true; if ($('runRedeem')) $('runRedeem').disabled = true;
+      try {
+        const r = await call('/api/run', { action: 'upload', score: run.score, runId: run.id || '', ticket: run.ticket || '' });
+        S.run = null; saveLocal(); S.me = r.me || S.me;
+        toast(r.msg || '已上传到排行榜');
+        await refreshAll(true);
+        renderRun({ text: r.msg || '已上传到排行榜' });
+      } catch (e) {
+        S.busy = false; $('runUpload').disabled = false; if ($('runRedeem')) $('runRedeem').disabled = false;
+        toast(e.message, true);
+        renderRun({ text: e.message, err: true });
+      }
+      S.busy = false;
+    });
+    const rd = $('runRedeem');
+    if (rd) rd.addEventListener('click', async () => {
+      if (S.busy) return;
+      const raw = String($('runNum').value || '').trim();
+      if (!/^\d+$/.test(raw) || Number(raw) < 1) { renderRun({ text: '先填要换几枚代币（1～' + maxTokens + '）', err: true }); return; }
+      S.busy = true; rd.disabled = true; $('runUpload').disabled = true;
+      try {
+        const r = await call('/api/run', { action: 'redeem', tokens: Number(raw), score: run.score, runId: run.id || '', ticket: run.ticket || '' });
+        S.run = null; saveLocal(); S.me = r.me || S.me;
+        toast(r.msg || '换到代币了');
+        await refreshAll(true);
+        renderRun({ text: r.msg || '换到代币了' });
+      } catch (e) {
+        S.busy = false; rd.disabled = false; $('runUpload').disabled = false;
+        toast(e.message, true);
+        renderRun({ text: e.message, err: true });
+      }
+      S.busy = false;
+    });
+  }
+
+  function renderLeaderboard() {
+    const tbody = $('lbBody');
+    const empty = $('lbEmpty');
+    if (!S.me) {
+      tbody.innerHTML = '';
+      empty.hidden = false;
+      empty.textContent = '登录后查看排行榜。';
+      $('lbCount').textContent = '';
+      return;
+    }
+    empty.hidden = S.lb.length > 0;
+    empty.textContent = '还没有人上榜，抢先占个位置吧。';
+    $('lbCount').textContent = S.total ? '共 ' + S.total + ' 人' + (S.myRank ? ' · 你第 ' + S.myRank + ' 名' : '') : '';
+    tbody.innerHTML = S.lb.map((r) => {
+      const cls = [r.rank <= 3 ? 'top' + r.rank : '', r.me ? 'me' : ''].join(' ').trim();
+      return '<tr class="' + cls + '">' +
+        '<td class="rank">' + r.rank + '</td>' +
+        '<td><span class="nm" title="' + esc(r.name) + '">' + esc(r.name) + '</span>' +
+        (r.me ? '<span class="tag me">我</span>' : '') +
+        (r.shielded ? '<span class="tag shield">自破碎的天空坠落</span>' : '') + '</td>' +
+        '<td class="r">' + r.score + '</td></tr>';
+    }).join('');
+  }
+
+  function renderShop() {
+    const r = S.rules || { prices: { strike: 4, shield: 2, bias: 1 }, strikeAmount: 400, shieldDuration: 4 * 3600 * 1000, biasAmount: 200, biasMax: 200, buyCooldown: 12 * 3600 * 1000, cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000 }, maxInventory: 1 };
+    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000 };
+    const biasMax = r.biasMax != null ? r.biasMax : r.biasAmount;
+    const inv = (S.me && S.me.inventory) || {};
+    const last = (S.me && S.me.lastBuy) || {};
+    const now = S.clock;
+    const items = [
+      { id: 'strike', ico: '⚔', name: '我会看见，飞萤之火', desc: '选排行榜上任意一位其他玩家，把他的分数削 ' + r.strikeAmount + ' 分（不能对自己用）。对方在【自破碎的天空坠落】期间削不动，道具保留。' },
+      { id: 'shield', ico: '◇', name: '自破碎的天空坠落', desc: '使用后 ' + Math.round(r.shieldDuration / 3600000) + ' 小时内，别人的削分道具削不动你的排行榜分数（可叠加时长，多张不叠层）。' },
+      { id: 'bias', ico: '±', name: '我曾安眠，赤染之茧', desc: '随机增加或减少 0～' + biasMax + ' 排行榜分数（±0～' + biasMax + '，不会扣到负数）。可以对自己用，也可以选榜上任意一位玩家对他用。' }
+    ];
+    $('shopBody').innerHTML = items.map((it) => {
+      const hold = inv[it.id] || 0;
+      const leftBuy = last[it.id] ? Math.max(0, (cds[it.id] || r.buyCooldown) - (now - last[it.id])) : 0;
+      const leftUse = it.id === 'shield' && S.me && S.me.shieldUntil > now ? S.me.shieldUntil - now : 0;
+      let ctl = '';
+      if (!S.me) {
+        ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>';
+      } else if (hold > 0) {
+        if (it.id === 'bias') {
+          ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
+            '<span style="display:flex;gap:5px;align-items:center"><select class="tgt" data-tgt="bias" aria-label="选择对谁使用"><option value="">自己</option>' +
+            S.lb.filter((x) => !x.me).map((x) => '<option value="' + esc(x.name) + '">' + x.rank + ' · ' + esc(x.name) + '</option>').join('') +
+            '</select><button class="btn sm" data-use="bias" type="button">使用</button></span>';
+        } else if (it.id === 'strike') {
+          ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
+            '<span style="display:flex;gap:5px;align-items:center"><select class="tgt" data-tgt="strike" aria-label="选择削谁的分数"><option value="">选一位玩家</option>' +
+            S.lb.filter((x) => !x.me).map((x) => '<option value="' + esc(x.name) + '">' + x.rank + ' · ' + esc(x.name) + '</option>').join('') +
+            '</select><button class="btn sm" data-use="strike" type="button">使用</button></span>';
+        } else {
+          ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
+            '<button class="btn sm" data-use="' + it.id + '" type="button">使用</button>';
+        }
+      } else if (leftBuy > 0) {
+        ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span><span class="hold">冷却 ' + fmtLeft(leftBuy) + '</span>' +
+          '<button class="btn sm" type="button" disabled>购买</button>';
+      } else {
+        ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
+          '<button class="btn sm" data-buy="' + it.id + '" type="button">购买</button>';
+      }
+      const extra = [];
+      if (hold > 0) extra.push('持有 ' + hold + ' / ' + r.maxInventory + '（先用了再买）');
+      if (leftUse > 0) extra.push('自破碎的天空坠落 剩余 ' + fmtLeft(leftUse));
+      if (it.id === 'shield' && S.me && S.me.shieldUntil > now && hold > 0) {} // 已显示
+      return '<div class="item"><div class="ico">' + it.ico + '</div><div class="body">' +
+        '<div class="name">' + it.name + '</div><div class="desc">' + it.desc + '</div>' +
+        (extra.length ? '<div class="hold" style="margin-top:3px;white-space:normal">' + extra.join(' · ') + '</div>' : '') +
+        '</div><div class="ctl">' + ctl + '</div></div>';
+    }).join('');
+  }
+
+  // 每月 15 日奖励表：只列前 5 名与上榜分，不再显示任何码（码只在每月 16 日当天出现在「我的 UID」后面）
+  function renderRewards() {
+    const host = $('rewardsBody');
+    if (!S.rewards.length) {
+      host.innerHTML = '<div class="empty">还没有结算记录。' + (S.rules && S.rules.rewardDay ? '每月 ' + S.rules.rewardDay + ' 日结算一次。' : '') + '</div>';
+      return;
+    }
+    const rv = S.rewardView || { visible: false, month: '' };
+    host.innerHTML = S.rewards.map((r) => {
+      const rows = r.top.map((w) =>
+        '<tr class="' + (w.me ? 'me' : '') + '"><td class="rank">' + w.rank + '</td>' +
+        '<td><span class="nm">' + esc(w.name) + '</span>' + (w.me ? '<span class="tag me">我</span>' : '') + '</td>' +
+        '<td class="r">' + w.score + '</td>' +
+        '<td class="r">' + (w.me
+          ? '<span class="small">' + (rv.visible && r.month === rv.month ? '今天 16 号 · 看「我的 UID」后面' : '每月 16 号当天看「我的 UID」后面') + '</span>'
+          : '<span class="small">不显示</span>') + '</td></tr>'
+      ).join('');
+      return '<div style="margin-bottom:10px"><div class="small" style="margin-bottom:4px">' + esc(r.month) + ' 月 · 结算于' + ' ' + fmtTime(r.at) + '</div>' +
+        '<table><thead><tr><th>#</th><th>玩家</th><th class="r">上榜分</th><th class="r">奖励码</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }).join('');
+  }
+
+  function renderAll() { renderAuth(); renderLeaderboard(); renderShop(); renderRewards(); }
+
+  // 奖励码只在每月 16 日（北京时间）当天显示：每分钟向服务器问一次「今天还是不是 16 号」，
+  // 跨过零点（16 号 → 17 号 / 15 号 → 16 号）就重刷整页
+  let dayCheckTimer = 0;
+  function scheduleDayCheck(data) {
+    const prev = S.rewardView || { visible: false, month: '' };
+    clearTimeout(dayCheckTimer);
+    dayCheckTimer = setTimeout(async () => {
+      if (!S.token) return;
+      try {
+        const r = await call('/api/rewards');
+        S.rewards = r.months || S.rewards;
+        S.mineRewards = r.mine || [];
+        S.rewardView = r.rewardView || { visible: false, month: '' };
+        if (S.rewardView.visible !== (data && data.rewardView && data.rewardView.visible) || S.rewardView.month !== (data && data.rewardView && data.rewardView.month)) {
+          renderAll();
+        } else {
+          renderRewards();
+        }
+      } catch (e) {}
+      scheduleDayCheck(S.rewardView ? { rewardView: S.rewardView } : null);
+    }, 60000);
+  }
+
+  // ---------- 数据加载 ----------
+  async function refreshAll(silent) {
+    if (!S.token) { S.me = null; renderAll(); if (!silent) await loadPublicOnly(silent); return; }
+    try {
+      const [meR, lbR, rwR] = await Promise.all([call('/api/me'), call('/api/leaderboard'), call('/api/rewards')]);
+      S.me = meR.me || S.me;
+      S.lb = lbR.list || []; S.myRank = lbR.myRank || 0; S.total = lbR.total || 0;
+      S.rewards = rwR.months || [];
+      S.mineRewards = rwR.mine || [];
+      S.meHasReward = !!(rwR.mine && rwR.mine.length);
+      S.rewardView = rwR.rewardView || { visible: false, month: '' };
+      S.clock = lbR.now || Date.now();
+      S.loadClockAt = Date.now();
+      renderAll();
+      // 显示状态取决于「服务器那边的今天是不是 16 号」：跨过零点/分钟边界时自动重刷
+      scheduleDayCheck(rwR);
+      if (!silent) setStatus('', '');
+    } catch (e) {
+      if (e.status === 401) {
+        S.me = null; $('authCard').hidden = false; $('meCard').hidden = true;
+        setStatus('登录已失效，请重新登录', 'err');
+        renderAuth();
+        await loadPublicOnly(true);
+      } else if (e.offline) {
+        setStatus(e.message, 'err');
+      } else {
+        setStatus('刷新失败：' + e.message, 'err');
+      }
+    }
+  }
+
+  // 没登录时也要能看到榜和道具说明（只读）
+  let publicLoaded = false;
+  async function loadPublicOnly(silent) {
+    if (publicLoaded) return;
+    try {
+      const ping = await call('/api/ping');
+      S.rules = ping.rules || S.rules;
+      S.clock = ping.now || Date.now(); S.loadClockAt = Date.now();
+      publicLoaded = true;
+      renderShop();
+    } catch (e) { if (!silent) setStatus(e.message, 'err'); }
+  }
+
+  // ---------- 事件 ----------
+  async function doLoginOrRegister(path, payload, btn) {
+    btn.disabled = true;
+    try {
+      const before = S.meHasReward;
+      const r = await call(path, payload);
+      S.token = r.token; S.me = r.me; S.rules = r.rules || S.rules; saveLocal();
+      $('loginPass').value = ''; $('regPass').value = '';
+      toast('欢迎，' + r.me.name);
+      publicLoaded = true;
+      await refreshAll(true);
+      if (S.meHasReward) toast('你有一份每月奖励码（在「我的 UID」后面，下面也有留档），记得收好');
+    } catch (e) {
+      toast(e.message, true);
+    } finally { btn.disabled = false; }
+  }
+
+  $('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    doLoginOrRegister('/api/login', { username: $('loginUser').value.trim(), password: $('loginPass').value }, $('loginBtn'));
+  });
+  $('regForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    doLoginOrRegister('/api/register', { username: $('regUser').value.trim(), name: $('regName').value.trim(), password: $('regPass').value }, $('regBtn'));
+  });
+
+  $('renameBtn').addEventListener('click', async () => {
+    const name = $('nameInput').value.trim();
+    if (!name) { toast('先写一个排行榜 ID', true); return; }
+    try {
+      const r = await call('/api/rename', { name });
+      S.me = r.me; toast(r.msg || '已改名'); renderAuth(); await refreshAll(true);
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $('refreshBtn').addEventListener('click', async () => { loadLocal(); await refreshAll(); renderRun(); });
+  $('logoutBtn').addEventListener('click', async () => {
+    const t = S.token;
+    S.token = ''; S.me = null; saveLocal();
+    S.mineRewards = [];
+    if (t) { try { await fetch(API + '/api/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + t } }); } catch (e) {} }
+    toast('已退出登录'); renderAuth();
+  });
+
+  // 道具购买 / 使用（事件委托，因为列表会重绘）
+  $('shopBody').addEventListener('click', async (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (!S.me) { toast('先登录才能买道具', true); return; }
+    if (t.dataset.buy) {
+      t.disabled = true;
+      try {
+        const r = await call('/api/buy', { item: t.dataset.buy });
+        S.me = r.me; toast(r.msg || '买好了'); renderAuth(); renderShop();
+      } catch (err) { toast(err.message, true); t.disabled = false; }
+      return;
+    }
+    if (t.dataset.use) {
+      t.disabled = true;
+      try {
+        const payload = { item: t.dataset.use };
+        if (t.dataset.use === 'bias' || t.dataset.use === 'strike') {
+          const sel = t.closest('.item') && t.closest('.item').querySelector('select.tgt');
+          const chosenName = sel && sel.value ? sel.value : '';
+          if (t.dataset.use === 'strike' && !chosenName) { toast('先选一位要削分的玩家', true); t.disabled = false; return; }
+          if (chosenName) {
+            const row = S.lb.find((x) => x.name === chosenName && !x.me);
+            if (!row) { toast('找不到这位玩家了，刷新一下再试', true); t.disabled = false; return; }
+            // 用排行榜名查 uid：榜单接口没带 uid，服务端按 name 定位
+            payload.targetName = chosenName;
+          }
+        }
+        const r = await call('/api/use', payload);
+        S.me = r.me; toast(r.msg || '用掉了');
+        S.clock = Date.now(); S.loadClockAt = Date.now();
+        await refreshAll(true);
+        if (r.target) { /* 被削的是别人 */ }
+      } catch (err) { toast(err.message, true); t.disabled = false; }
+      return;
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (!c) return;
+    const text = c.getAttribute('data-copy');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast('码已复制')).catch(() => toast('长按上面的码复制', true));
+    } else toast('长按上面的码复制');
+  });
+
+  // 每秒走一次的本地时钟：冷却倒计时
+  setInterval(() => {
+    if (!S.me) return;
+    S.clock += 1000;
+    renderShop();
+  }, 1000);
+
+  // ---------- 启动 ----------
+  loadLocal();
+  renderAll();
+  (async () => {
+    await refreshAll(true);
+    if (S.token && S.me) setStatus('', '');
+  })();
+})();
+</script>
+</body>
+</html>
