@@ -608,6 +608,7 @@ h1{
       <span class="num" id="timeVal">45</span>
       <span class="elapsed" id="elapsedVal">已过 0s</span>
       <span class="elapsed" id="timeMultVal"></span>
+      <span class="elapsed" id="pcMultVal" hidden></span>
     </div>
   </header>
   <div id="timebar" aria-hidden="true"><i id="timeFill"></i></div>
@@ -737,6 +738,7 @@ h1{
   const timeVal = $('timeVal');
   const elapsedVal = $('elapsedVal');
   const timeMultVal = $('timeMultVal');
+  const pcMultVal = $('pcMultVal');
   const comboEl = $('combo');
   const coach = $('coach');
   const controlHint = $('controlHint');
@@ -794,6 +796,16 @@ h1{
   const BONUS_MAX = 1.0;          // 最多时间
   const SCORE_TIME = 0.2;         // 每得一次分换回的时间（秒）
   const RUSH_BURN = 5;            // 吃蛋糕卷的无敌扫光附赠的完全燃烧秒数（扫完才开始计时）
+  // ---- 敌人 AI：预判移动方向堵截；玩家不在附近时，小型终末主动找同伴融合 ----
+  const AI_LEAD_MIN = 0.16;             // 预判提前量下限（秒）
+  const AI_LEAD_MAX = 0.65;             // 预判提前量上限（秒）
+  const AI_LEAD_RATIO = 0.75;           // 提前量 = 距离 / 敌人速度 × 比例
+  const AI_FLANK = 0.18;                // 从玩家移动方向的侧前方切入，形成堵截
+  const SMALL_SEEK_PLAYER_RANGE = 250;  // 玩家离小型终末超过这个距离时，它开始找同伴
+  const BIG_SPLIT_SCORE = 4000;         // 分数大于这个值：大型终末消散时分裂
+  const BIG_SPLIT_MIN = 1;
+  const BIG_SPLIT_MAX = 2;
+  const BIG_SPLIT_BORN = 0.7;           // 分裂出的小型终末显形时间
   // ---- 45 秒后逐级加压 ----
   const HARD_AT = 45;             // 第 45 秒起开始加压
   const HARD_RAMP = 18;           // 用 18 秒把压力拉满
@@ -848,11 +860,22 @@ h1{
   const CAKE_GAP_MAX = 24;
   const CAKE_ENERGY = 24;         // 蛋糕卷补充的燃烧能量（原来 30）
   const CAKE_SCORE = 1;           // 蛋糕卷基础分（原来 2）
+  // ---- 代币道具【AR-26710】：下一局开局后 120 秒内绝对无敌 + 每 5 秒自动锁定直线接触 ----
+  const AR_DURATION = 120;
+  const AR_LOCK_INTERVAL = 5;
+  const AR_SCORE_CAP = 4000;      // 这 120 秒内最多获得 4000 分（隐藏效果，不写进商品文本）
+  const AR_REVIVE1_LOSS = 0.4;    // 时间结束后首次死亡：100% 复活，扣 40% 当前积分（隐藏效果）
+  const AR_REVIVE2_BURN = 10;     // 再次死亡：原地复活 + 10 秒完全燃烧（隐藏效果）
+  const AR_REVIVE2_BIG_COUNT = 10; // 同时刷新 10 只大型终末（隐藏效果）
+  const AR_REVIVE2_BIG_LIFE = 20;  // 这 10 只大型终末只存在 20 秒，只能自然消散（隐藏效果）
   const LS = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
   const pointerFine = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  // 电脑端（鼠标 / 触控板等精细指针）得分倍率：每得一次分只按 0.1 倍入账
+  const PC_SCORE_MULT = 0.1;
+  const scorePlatformMult = pointerFine ? PC_SCORE_MULT : 1;
 
   // ---------- 游戏状态 ----------
   let state = 'intro';           // intro | playing | result
@@ -867,7 +890,7 @@ h1{
   let score = 0, caught = 0, cakes = 0, kills = 0;
   let shownScore = -1, shownTime = -1, shownElapsed = -1;
   let shownTimeMult = 0;
-  let scoreFrac = 0;              // 得分 ×0.5 时攒着的半分零头，攒满 1 再进总分
+  let scoreFrac = 0;              // 得分倍率小于 1 时攒着的零头，攒满 1 再进总分
   let scorchUsed = false;         // 这次时停里的【焦土作战】是否已经执行过
   let lastTap = 0, lastTapX = 0, lastTapY = 0;   // 双击检测
   let combo = 0, bestCombo = 0, comboActive = 0;
@@ -900,9 +923,13 @@ h1{
   let stopLeft = 0, stopUsed = 0, burnTotal = 0, pendingBig = false;
   let burnBonusPend = 0;   // 没在燃烧时攒下的击杀奖励燃烧时间
   let lastScoreMilestone = 0;
+  // AR-26710：本局是否由该道具开启、120 秒窗口、计时/得分上限、自动锁定冲刺与两次隐藏复活
+  let arRun = false, arActive = false, arLeft = 0, arTick = 0, arGain = 0;
+  let arSweep = 0, arSweepTime = 0, arSweepFrom = { x: 0, y: 0 };
+  let arRevive1Used = false, arRevive2Used = false;
   let lastTime = 0;
 
-  const player = { x: 0, y: 0, tx: 0, ty: 0, trail: [] };
+  const player = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, trail: [] };
 
   // ---------- 发光精灵（离屏预渲染，省性能） ----------
   function makeGlow(r, g, b) {
@@ -1337,6 +1364,24 @@ h1{
     ctx.arc(f.x, f.y, r * 0.72, 0, TAU);
     ctx.fill();
   }
+  // AR-26710 自动锁定光球时的锁定环
+  function drawFireflyARLock(f, t) {
+    if (!f.arMarked || !f.collectible) return;
+    const mp = 0.5 + 0.5 * Math.sin(t * 8 + f.phase);
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = 'rgba(150,230,255,' + (0.65 + 0.3 * mp).toFixed(2) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r * 2.2 + 6 + 2 * mp, 0, TAU);
+    ctx.stroke();
+    ctx.globalAlpha = 0.8;
+    ctx.fillStyle = 'rgba(190,240,255,.95)';
+    ctx.font = '600 9px "Noto Serif SC","Songti SC","SimSun",serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('AR', f.x, f.y - f.r * 2.2 - 14);
+    ctx.globalAlpha = 1;
+  }
 
   // ---------- 终末：红色的敌人 ----------
   // 只有「完全燃烧」状态才烧得掉；平常碰到就是终局。
@@ -1391,6 +1436,28 @@ h1{
       dying: 0
     });
   }
+  // 在指定位置生成一只小型终末（大型终末分裂时使用）
+  function spawnSmallAt(x, y, born) {
+    if (enemies.length >= ENEMY_MAX) return false;
+    const px = clamp(x, 30, Math.max(31, w - 30));
+    const py = clamp(y, 110, Math.max(111, h - 90));
+    const ang = Math.atan2(player.y - py, player.x - px) + rand(-0.8, 0.8);
+    const sp = enemySpeedNow() * rand(0.85, 1.15);
+    enemies.push({
+      x: px, y: py,
+      vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+      sp, baseSp: sp,
+      r: rand(11, 15),
+      phase: rand(0, TAU),
+      age: 0,
+      born: born == null ? ENEMY_BORN : born,
+      big: false,
+      life: Infinity,
+      charge: 0,
+      dying: 0
+    });
+    return true;
+  }
   // 大型终末：每 3 次完全燃烧出现一只，速度 1.5 倍、无敌、5 秒后消散
   // 存活时长随局内时间增长：每过 60 秒 +5 秒
   function bigLife() {
@@ -1427,7 +1494,20 @@ h1{
     Sound.dead();
   }
   // 大型终末消散：撒 3~5 枚萤火，50% 概率在原地留一颗白色光团
+  // 分数大于 4000 时，消散后还会分裂出 1~2 只小型终末
   function dispelBig(e) {
+    if (score > BIG_SPLIT_SCORE) {
+      const splitCount = Math.floor(rand(BIG_SPLIT_MIN, BIG_SPLIT_MAX + 1));
+      let spawned = 0;
+      for (let i = 0; i < splitCount; i++) {
+        const a = rand(0, TAU), d = rand(16, 38);
+        if (spawnSmallAt(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, BIG_SPLIT_BORN)) spawned += 1;
+      }
+      if (spawned > 0) {
+        floats.push({ x: e.x, y: e.y + 24, age: 0, life: 1.4, text: '分裂 · ' + spawned + ' 只小型终末', color: '#ffb0a8' });
+        if (floats.length > 24) floats.shift();
+      }
+    }
     const n = Math.round(rand(BIG_FIREFLY_MIN, BIG_FIREFLY_MAX));
     for (let i = 0; i < n; i++) {
       const a = rand(0, TAU), d = rand(10, 70);
@@ -1528,7 +1608,7 @@ h1{
 
       // 大型终末 5 秒后自行消散（消散时撒萤火和白色光团）
       if (e.big && e.age - e.born >= e.life) {
-        dispelBig(e);
+        if (!e.arSpecial) dispelBig(e);   // AR-26710 刷新的无敌大型终末只自然消散，不掉落也不分裂
         enemies.splice(i, 1);
         continue;
       }
@@ -1552,14 +1632,42 @@ h1{
       }
       e.sp = spNow;
 
-      // 缓慢追踪玩家——转得很笨，留出躲开的余地
-      const want = Math.atan2(player.y - e.y, player.x - e.x);
+      // 小型终末：玩家不在附近时，主动向其他小型终末的群体中心靠拢，凑够三只后会融合
+      let wantX = player.x, wantY = player.y;
+      let seekingMate = false;
+      const dToPlayer = Math.hypot(player.x - e.x, player.y - e.y);
+      if (!e.big && runTime >= BIG_EARLIEST && dToPlayer > SMALL_SEEK_PLAYER_RANGE) {
+        let cx = 0, cy = 0, count = 0;
+        for (const o of enemies) {
+          if (o.big || o.dying > 0 || o.age < o.born) continue;
+          cx += o.x;
+          cy += o.y;
+          count += 1;
+        }
+        if (count >= 2) {
+          wantX = cx / count;
+          wantY = cy / count;
+          seekingMate = true;
+        }
+      }
+      if (!seekingMate) {
+        // 预判玩家移动轨迹，并从移动方向的侧前方切入：不再只追当前位置，而是堵在前面
+        const lead = clamp(dToPlayer / Math.max(40, e.sp || 40) * AI_LEAD_RATIO, AI_LEAD_MIN, AI_LEAD_MAX);
+        const flank = e.big ? 0 : (Math.sin(e.phase + e.age * 0.8) >= 0 ? 1 : -1);
+        wantX = clamp(player.x + player.vx * lead - player.vy * AI_FLANK * flank, 0, w);
+        wantY = clamp(player.y + player.vy * lead + player.vx * AI_FLANK * flank, 0, h);
+      }
+      // 预判/融合目标（调试可读；正常运行不显示）
+      e.targetX = wantX;
+      e.targetY = wantY;
+      e.seekingMate = seekingMate;
+      const want = Math.atan2(wantY - e.y, wantX - e.x);
       const cur = Math.atan2(e.vy, e.vx);
       let diff = want - cur;
       while (diff > Math.PI) diff -= TAU;
       while (diff < -Math.PI) diff += TAU;
-      // 大型终末转得更笨：给它一个绕过去的机会
-      const rate = (e.big ? 0.34 : 0.55) + 0.5 * clamp(1 - remaining / TOTAL, 0, 1) * (e.big ? 0.6 : 1);
+      // 转向更快、更会咬住预判点；大型终末仍然转得笨一点，留出绕开的余地
+      const rate = (e.big ? 0.46 : 0.72) + 0.48 * clamp(1 - remaining / TOTAL, 0, 1) * (e.big ? 0.65 : 1);
       const ang = cur + clamp(diff, -rate * dt, rate * dt);
       e.vx = Math.cos(ang) * e.sp;
       e.vy = Math.sin(ang) * e.sp;
@@ -1637,8 +1745,8 @@ h1{
         }
       }
 
-      // 被锁定的目标（时停里的焦土作战 / 吃蛋糕卷时的冲刺击杀）：画锁定环
-      if (e.marked && e.dying <= 0) {
+      // 被锁定的目标（时停里的焦土作战 / 吃蛋糕卷时的冲刺击杀 / AR-26710 自动锁定）：画锁定环
+      if ((e.marked || e.arMarked) && e.dying <= 0) {
         const mp = 0.5 + 0.5 * Math.sin(t * 8 + e.phase);
         ctx.globalAlpha = 0.95;
         ctx.strokeStyle = e.big
@@ -1657,7 +1765,7 @@ h1{
         ctx.font = '600 10px "Noto Serif SC","Songti SC","SimSun",serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('锁定', e.x, e.y - mr - 9);
+        ctx.fillText(e.arMarked ? 'AR锁定' : '锁定', e.x, e.y - mr - 9);
       }
 
       if (e.big) {
@@ -1689,6 +1797,7 @@ h1{
   function killEnemy(i, force) {
     const e = enemies[i];
     if (!e || e.dying > 0) return;
+    if (e.arSpecial) return;   // AR-26710 刷新的 10 只大型终末：只能等 20 秒自然消散
     if (e.big && BIG_INVULN && !force) {
       // 大型终末无敌：烧不掉，只弹开一点提示
       toast('大型终末 · 烧不掉，快躲开');
@@ -1741,14 +1850,14 @@ h1{
     clearTimeout(reviveTimer);
     reviveTimer = setTimeout(() => reviveBanner.classList.remove('show'), 2400);
   }
-  function revive(title, sub, burnSec, loseFrac) {
+  function revive(title, sub, burnSec, loseFrac, opts) {
     Sound.burn();
     // 第一次复活：消耗 50% 当前得分（向下取整）；第二次复活：当前得分 +200
     if (loseFrac > 0) {
       const lose = Math.floor(score * loseFrac);
       score = Math.max(0, score - lose);
       scoreFrac = 0;
-    } else {
+    } else if (!(opts && opts.noBonus)) {
       score += REVIVE2_BONUS;
     }
     shownScore = -1;
@@ -1778,7 +1887,22 @@ h1{
   }
   function die() {
     if (state !== 'playing' || died) return;
+    if (arInvincible()) return;   // AR-26710 的 120 秒内绝对无敌
     deathCount += 1;
+    // AR-26710 隐藏效果：120 秒结束后首次死亡必复活并扣 40% 当前分；第二次死亡原地复活 + 10 秒燃烧 + 10 只大型终末
+    if (arRun) {
+      if (deathCount === 1 && !arRevive1Used) {
+        arRevive1Used = true;
+        revive('AR-26710 · 重构', '扣除 40% 当前得分 · 继续游戏', REVIVE1_BURN, AR_REVIVE1_LOSS);
+        return;
+      }
+      if (deathCount === 2 && !arRevive2Used) {
+        arRevive2Used = true;
+        revive('AR-26710 · 终末再临', '原地复活 · 10 秒【完全燃烧】 · 刷新 10 只大型终末', AR_REVIVE2_BURN, 0, { noBonus: true });
+        spawnARBigs();
+        return;
+      }
+    }
     // 复活判定：第一次死亡 30%、第二次死亡 20%，自动复活（不询问玩家）
     // 第三次及以后不再复活
     if (deathCount === 1 && reviveRoll() < REVIVE1_CHANCE) {
@@ -1950,7 +2074,7 @@ h1{
     app.classList.add('rush');
     hud.classList.add('frozen');
     // 锁定：场上所有终末（包括大型终末）都打上锁定标记，冲刺到它们身上时逐个击杀
-    for (const e of enemies) e.marked = (e.dying <= 0);
+    for (const e of enemies) e.marked = (e.dying <= 0 && !e.arSpecial);
     // 无敌期间同时点亮完全燃烧：给 5 秒，扫完才开始烧
     if (!burning) {
       burning = true;
@@ -1975,6 +2099,7 @@ h1{
     }
     for (const e of enemies) {
       if (!e.marked || e.dying > 0) continue;
+      if (e.arSpecial) continue;
       if (rushMode === 'scorch' && e.big) continue;
       const d = dist2(player.x, player.y, e.x, e.y);
       if (d < bd) { bd = d; best = e; }
@@ -2022,6 +2147,164 @@ h1{
     player.tx = player.x;
     player.ty = player.y;
   }
+
+  // ---------- AR-26710 ----------
+  // 购买后下一局开局自动消耗：120 秒绝对无敌；每 5 秒锁定小型 / 大型终末与光球，
+  // 沿直线逐个接触（收光点、击碎终末）。隐藏规则：120 秒内得分最多 4000；
+  // 120 秒结束后第一次死亡必复活并扣 40% 当前分；第二次死亡原地复活 + 10 秒燃烧 + 10 只 20 秒无敌大型终末。
+  function arInvincible() { return arActive; }
+  function activateAR() {
+    if (arActive) return;
+    arRun = true;
+    arActive = true;
+    arLeft = AR_DURATION;
+    arTick = AR_LOCK_INTERVAL;
+    arGain = 0;
+    arRevive1Used = false;
+    arRevive2Used = false;
+    arSweep = 0;
+    arSweepTime = 0;
+    toast('AR-26710 已启动 · 绝对无敌 120 秒');
+    updateHud();
+  }
+  function updateAR(dt) {
+    if (!arRun || !arActive) return;
+    arLeft = Math.max(0, arLeft - dt);
+    if (arLeft <= 0) {
+      arActive = false;
+      endARSweep();
+      toast('AR-26710 结束');
+      updateHud();
+      return;
+    }
+    arTick -= dt;
+    if (arTick <= 0) {
+      if (!arSweep && rush <= 0) {
+        arTick = AR_LOCK_INTERVAL;
+        startARSweep();
+      } else {
+        arTick = 0;   // 正在别的自动飞行里，等它结束立刻补上这次锁定
+      }
+    }
+  }
+  function endARSweep() {
+    if (!arSweep) return;
+    arSweep = 0;
+    arSweepTime = 0;
+    for (const e of enemies) e.arMarked = false;
+    for (const f of fireflies) f.arMarked = false;
+    player.tx = player.x;
+    player.ty = player.y;
+  }
+  function startARSweep() {
+    if (arSweep > 0) return false;
+    let any = false;
+    for (const e of enemies) {
+      e.arMarked = !!(e.dying <= 0 && !e.arSpecial);
+      if (e.arMarked) any = true;
+    }
+    for (const f of fireflies) {
+      f.arMarked = !!f.collectible;
+      if (f.arMarked) any = true;
+    }
+    if (!any) return false;
+    arSweep = 1;
+    arSweepTime = 0;
+    arSweepFrom.x = player.x;
+    arSweepFrom.y = player.y;
+    player.tx = player.x;
+    player.ty = player.y;
+    return true;
+  }
+  function nearestARSweepTarget() {
+    let best = null, bd = Infinity;
+    for (const f of fireflies) {
+      if (!f.collectible || !f.arMarked) continue;
+      const d = dist2(player.x, player.y, f.x, f.y);
+      if (d < bd) { bd = d; best = f; }
+    }
+    for (const e of enemies) {
+      if (e.dying > 0 || !e.arMarked || e.arSpecial) continue;
+      const d = dist2(player.x, player.y, e.x, e.y);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  function segDist2(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const l2 = dx * dx + dy * dy;
+    let t = l2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
+    t = clamp(t, 0, 1);
+    return dist2(px, py, x1 + dx * t, y1 + dy * t);
+  }
+  // 直线接触：沿本帧飞过的线段，把锁定的光球收掉、锁定的终末击碎
+  function arContactLine(x1, y1, x2, y2) {
+    for (let i = fireflies.length - 1; i >= 0; i--) {
+      const f = fireflies[i];
+      if (!f.collectible || !f.arMarked) continue;
+      const reach = 30 + f.r;
+      if (segDist2(f.x, f.y, x1, y1, x2, y2) <= reach * reach) collectFirefly(i);
+    }
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (e.dying > 0 || !e.arMarked || e.arSpecial) continue;
+      const reach = 26 + e.r;
+      if (segDist2(e.x, e.y, x1, y1, x2, y2) <= reach * reach) killEnemy(i, true);
+    }
+  }
+  function stepARSweep(dt) {
+    if (!arSweep) return;
+    arSweepTime += dt;
+    const target = arSweepTime <= RUSH_MAX ? nearestARSweepTarget() : null;
+    const destX = target ? target.x : arSweepFrom.x;
+    const destY = target ? target.y : arSweepFrom.y;
+    const px = player.x, py = player.y;
+    const dx = destX - player.x, dy = destY - player.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const stepLen = RUSH_SPEED * dt;
+    if (d <= stepLen + 8) {
+      player.x = destX;
+      player.y = destY;
+    } else {
+      player.x += (dx / d) * stepLen;
+      player.y += (dy / d) * stepLen;
+    }
+    arContactLine(px, py, player.x, player.y);
+    if (!target) {
+      const back = Math.hypot(player.x - arSweepFrom.x, player.y - arSweepFrom.y);
+      if (back <= 10 || arSweepTime > RUSH_MAX + 1.4) endARSweep();
+    }
+  }
+  // 第二次隐藏复活：原地复活 + 10 秒完全燃烧 + 刷新 10 只 20 秒无敌大型终末
+  function spawnARBigs() {
+    const n = AR_REVIVE2_BIG_COUNT;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + rand(-0.12, 0.12);
+      const rad = 130 + (i % 3) * 64 + rand(-18, 18);
+      const x = clamp(player.x + Math.cos(ang) * rad, 50, Math.max(51, w - 50));
+      const y = clamp(player.y + Math.sin(ang) * rad, 100, Math.max(101, h - 60));
+      const a = Math.atan2(player.y - y, player.x - x) + rand(-0.25, 0.25);
+      const sp = enemySpeed() * BIG_SPEED_MUL;
+      enemies.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        sp, baseSp: sp,
+        r: BIG_R,
+        phase: rand(0, TAU),
+        age: 0,
+        born: 0.35,
+        big: true,
+        life: AR_REVIVE2_BIG_LIFE,
+        charge: 0,
+        dying: 0,
+        arSpecial: true
+      });
+    }
+    if (floats.length < 24) {
+      floats.push({ x: player.x, y: player.y - 46, age: 0, life: 1.6, text: 'AR-26710 · 终末刷新', color: '#ffd6b0' });
+    }
+  }
   const LB_KEY = 'firefly.lb';   // 星海榜：本地登录态 & 上一局还没处理的得分（上传 / 换代币 二选一）
 
   // ---------- 星海榜（排行榜） ----------
@@ -2033,7 +2316,7 @@ h1{
     return '';
   })();
   const LB = {
-    token: '', me: null, rules: null, serverNow: 0,
+    token: '', me: null, rules: null, serverNow: 0, arActive: false,
     // 上一局还没处理的得分：{ score, at, id }；只能整局上传到排行榜 或 按 1000 分 = 1 枚代币换成代币（每局最多 5 枚，其余作废）
     // 再开下一局时自动作废（start() 里清掉）
     run: null,
@@ -2050,6 +2333,7 @@ h1{
         const o = JSON.parse(LS.get(LB_KEY) || 'null');
         if (o && typeof o === 'object') {
           this.token = o.token || '';
+          this.me = (o.me && typeof o.me === 'object') ? o.me : null;
           this.run = (o.run && Number(o.run.score) > 0) ? { score: Math.floor(Number(o.run.score)), at: o.run.at || 0, id: o.run.id || '' } : null;
           this.ticket = (o.run && o.run.ticket) || null;
           this.ticketAt = (o.run && o.run.ticketAt) || 0;
@@ -2058,7 +2342,7 @@ h1{
     },
     save() {
       const run = this.run ? { score: this.run.score, at: this.run.at, id: this.run.id, ticket: this.ticket || '', ticketAt: this.ticketAt || 0 } : null;
-      LS.set(LB_KEY, JSON.stringify({ token: this.token, run }));
+      LS.set(LB_KEY, JSON.stringify({ token: this.token, me: this.me, run }));
     },
     headers() {
       const h = { 'Content-Type': 'application/json' };
@@ -2083,16 +2367,19 @@ h1{
         throw err;
       }
       if (data.rules) this.rules = data.rules;
-      if (data.me) this.me = data.me;
+      if (data.me) { this.me = data.me; this.save(); }
       return data;
     },
     // 开局：向服务器领这张本局的开局券（不用登录；断网/没服务器时静默失败，结算时还能补领）
-    requestTicket() {
-      this.ticket = null; this.ticketAt = 0;
-      const p = this.call('/api/runstart', {}, 'POST').then((r) => {
+    // 同样的接口：ensureTicket() 补领时传 false，绝不能顺带消耗【AR-26710】
+    requestTicket(consumeAr) {
+      this.ticket = null; this.ticketAt = 0; this.arActive = false;
+      const p = this.call('/api/runstart', { consumeAr: consumeAr === true }, 'POST').then((r) => {
         if (r && r.ticket) { this.ticket = r.ticket; this.ticketAt = r.at || Date.now(); }
-        return this.ticket;
-      }).catch(() => { this.ticket = null; return null; });
+        this.arActive = !!(r && r.arActive);
+        if (r && r.me) { this.me = r.me; this.save(); }
+        return r;
+      }).catch(() => { this.ticket = null; this.arActive = false; return null; });
       this.ticketPending = p;
       return p;
     },
@@ -2230,25 +2517,37 @@ h1{
     return 1;
   }
   // 每一次得分都换回时间：不管这一次拿了几分，都 +0.2s
-  // 得分先乘时间倍率：×0.5 时的半分零头攒在 scoreFrac 里，两次半分合成 1 分进总分
+  // 得分先乘时间倍率和平台倍率：小于 1 的零头攒在 scoreFrac 里，攒满 1 分再进总分
   // 返回 { add: 这次实际进总分的整数分, raw: 这次乘完倍率的分值 }
   function gainScore(pts) {
     if (!(pts > 0)) return { add: 0, raw: 0 };
-    const raw = pts * scoreTimeMult();
+    const raw = pts * scoreTimeMult() * scorePlatformMult;
     const before = score;
     scoreFrac = Math.round((scoreFrac + raw) * 1000) / 1000;
     const whole = Math.floor(scoreFrac + 1e-9);
     scoreFrac = Math.round((scoreFrac - whole) * 1000) / 1000;
-    score += whole;
+    let add = whole;
+    // AR-26710 隐藏效果：开局 120 秒内最多入账 4000 分
+    if (arActive) {
+      const left = Math.max(0, AR_SCORE_CAP - arGain);
+      if (add > left) {
+        add = left;
+        scoreFrac = 0;
+      }
+      arGain += add;
+      if (arGain >= AR_SCORE_CAP) scoreFrac = 0;
+    }
+    score += add;
     deadline += SCORE_TIME * 1000;
     timeEarned += SCORE_TIME;
     return { add: score - before, raw };
   }
-  // 飘字用：这次进分 >0 就写进分，否则写「+0.5」这样的零头
+  // 飘字用：这次进分 >0 就写进分，否则显示这次攒下的零头（电脑端可能是 +0.1）
   function scoreTag(g) {
     if (!g) return '+0';
     if (g.add > 0) return '+' + g.add;
-    return '+0.5';
+    const frac = Math.round((g.raw || 0) * 100) / 100;
+    return frac > 0 ? '+' + frac : '+0';
   }
 
   function collectFirefly(i) {
@@ -2450,6 +2749,7 @@ h1{
     let blessLabel = '';
     if (invLeft > 0) blessLabel = '庇护 · 无敌 ' + invLeft.toFixed(1) + 's';
     if (dblLeft > 0) blessLabel = (blessLabel ? blessLabel + ' · ' : '庇护 · ') + '得分 ×2 ' + dblLeft.toFixed(1) + 's';
+    if (arActive) blessLabel = (blessLabel ? blessLabel + ' · ' : '') + 'AR-26710 · 无敌 ' + arLeft.toFixed(1) + 's';
     if (blessLabel !== shownBless) {
       shownBless = blessLabel;
       blessEl.textContent = blessLabel;
@@ -2503,7 +2803,13 @@ h1{
     score = 0; caught = 0; cakes = 0; kills = 0; shownScore = -1; shownTime = -1; shownElapsed = -1; shownTimeMult = 0; scoreFrac = 0;
     // 再开下一局：上一局还没处理（没上传也没换代币）的得分作废；顺手领这一局的开局券（反作弊）
     if (LB.run) LB.clearRun();
-    LB.requestTicket();
+    // 上一局用过的 AR-26710 不会带到这一局；只有服务器在本次开局券里确认消耗了新道具才会开启
+    arRun = false; arActive = false; arLeft = 0; arTick = 0; arGain = 0;
+    arSweep = 0; arSweepTime = 0; arRevive1Used = false; arRevive2Used = false;
+    const arSeq = deathSeq;
+    LB.requestTicket(true).then((r) => {
+      if (r && r.arActive && state === 'playing' && deathSeq === arSeq) activateAR();
+    });
     if (resultRun) { resultRun.hidden = true; resultRun.innerHTML = ''; }
     scorchUsed = false; lastTap = 0;
     lastScoreMilestone = 0; burnBonusPend = 0;
@@ -2529,6 +2835,7 @@ h1{
 
     player.x = player.tx = w / 2;
     player.y = player.ty = h * 0.6;
+    player.vx = player.vy = 0;
     player.trail.length = 0;
 
     remaining = TOTAL;
@@ -2581,6 +2888,8 @@ h1{
     hud.classList.remove('frozen');
     invLeft = 0; dblLeft = 0;
     rush = 0; rushMode = '';
+    arActive = false;
+    if (arSweep) endARSweep();
 
     const prev = parseInt(LS.get(BEST_KEY) || '0', 10) || 0;
     const isBest = score > prev;
@@ -2627,7 +2936,7 @@ h1{
 
   // ---------- 输入 ----------
   function setTarget(x, y) {
-    if (rush > 0) return;           // 扫光期间操作交给自动飞行
+    if (rush > 0 || arSweep > 0) return;           // 扫光 / AR 自动锁定期间操作交给自动飞行
     player.tx = clamp(x, 0, w);
     player.ty = clamp(y, 0, h);
   }
@@ -2640,7 +2949,7 @@ h1{
     if (state === 'playing') setTarget(e.clientX, e.clientY);
     Sound.resume();
     // 双击屏幕 / 鼠标：快速发动【完全燃烧】或【时间暂停】
-    if (state === 'playing' && rush <= 0) {
+    if (state === 'playing' && rush <= 0 && arSweep <= 0) {
       const nowT = performance.now();
       const dxp = e.clientX - lastTapX, dyp = e.clientY - lastTapY;
       if (nowT - lastTap < 320 && dxp * dxp + dyp * dyp < 44 * 44) {
@@ -2808,6 +3117,7 @@ h1{
   // ---------- 更新 ----------
   function update(dt, t) {
     if (state === 'playing') {
+      updateAR(dt);
       // --- 拾取蛋糕卷：时间冻结，进入无敌扫光 ---
       if (rush > 0) {
         deadline += dt * 1000;                      // 倒计时原地不动
@@ -2865,8 +3175,19 @@ h1{
       runTime += dt;   // 只增不减，用来判「45 秒后加压」
 
       const k = 1 - Math.exp(-dt * 15);
-      player.x += (player.tx - player.x) * k;
-      player.y += (player.ty - player.y) * k;
+      const prevPX = player.x, prevPY = player.y;
+      if (arSweep > 0) {
+        stepARSweep(dt);
+      } else {
+        player.x += (player.tx - player.x) * k;
+        player.y += (player.ty - player.y) * k;
+      }
+      // 记录玩家的实际移动速度（平滑一点），敌人用它来预判并堵截
+      if (dt > 0) {
+        const kVel = 1 - Math.exp(-dt * 12);
+        player.vx += ((player.x - prevPX) / dt - player.vx) * kVel;
+        player.vy += ((player.y - prevPY) / dt - player.vy) * kVel;
+      }
       player.trail.unshift({ x: player.x, y: player.y });
       if (player.trail.length > 18) player.trail.pop();
 
@@ -2952,6 +3273,7 @@ h1{
         const e = enemies[i];
         if (e.dying > 0 || e.age < e.born) continue;
         if (rush > 0) continue;   // 本帧刚吃到蛋糕卷切进冲刺：碰撞交给冲刺分支的锁定击杀
+        if (arInvincible()) continue;   // AR-26710：120 秒内绝对无敌
         const reach = (burning || invLeft > 0 ? 30 : 20) + e.r;
         if (dist2(player.x, player.y, e.x, e.y) > reach * reach) continue;
         // 时停期间属于绝对无敌：任何终末都打不死你（小型终末燃烧中碰到照常击碎，其余交给【焦土作战】）
@@ -3022,7 +3344,7 @@ h1{
     drawStars(t);
 
     ctx.globalCompositeOperation = 'lighter';
-    for (const f of fireflies) drawFirefly(f, t);
+    for (const f of fireflies) { drawFirefly(f, t); drawFireflyARLock(f, t); }
     if (enemies.length) drawEnemies(t);
     if (state === 'playing' || state === 'dying') drawPlayer(t);
     drawSparks();
@@ -3047,6 +3369,10 @@ h1{
     for (let i = 0; i < ambientCount(); i++) fireflies.push(makeAmbient());
 
     controlHint.textContent = (pointerFine ? '移动光标' : '拖动光点') + ' · 接住流萤';
+    if (pcMultVal) {
+      pcMultVal.hidden = !pointerFine;
+      pcMultVal.textContent = pointerFine ? '电脑端得分 ×' + PC_SCORE_MULT : '';
+    }
     timeVal.textContent = TOTAL;
     muteBtn.classList.toggle('off', !Sound.enabled);
     muteBtn.setAttribute('aria-pressed', String(Sound.enabled));
@@ -3097,15 +3423,34 @@ h1{
     get burnTotal() { return burnTotal; },
     get scorchUsed() { return scorchUsed; },
     get timeMult() { return scoreTimeMult(); },
+    get platformMult() { return scorePlatformMult; },
+    get desktopPointer() { return pointerFine; },
     get scoreFrac() { return scoreFrac; },
     get total() { return TOTAL; },
     get deathCount() { return deathCount; },
+    get arRun() { return arRun; },
+    get arActive() { return arActive; },
+    get arLeft() { return arLeft; },
+    get arGain() { return arGain; },
+    get arSweep() { return arSweep; },
+    get arSweepMarked() { return enemies.filter((e) => e.arMarked && e.dying <= 0).length + fireflies.filter((f) => f.arMarked && f.collectible).length; },
+    get arRevive1Used() { return arRevive1Used; },
+    get arRevive2Used() { return arRevive2Used; },
+    get arSpecialBigCount() { return enemies.filter((e) => e.arSpecial && e.dying <= 0).length; },
     get reviveBannerText() { return reviveBanner ? reviveBanner.textContent : ''; },
     get reviveBannerShown() { return !!(reviveBanner && reviveBanner.classList.contains('show')); },
     // 调试：强制下一次复活判定用某个随机值（0～1）；传 null 恢复真随机
     debugSetReviveRoll(v) { reviveRoll = (v == null) ? Math.random : () => v; },
     // 调试：直接跑一次 die()（模拟被终末撞上）
     debugDie() { die(); },
+    // 调试：强制开启 / 结束 AR-26710 窗口，或直接触发一次自动锁定
+    debugActivateAR() { activateAR(); },
+    debugSetARLeft(v) { arLeft = v; },
+    debugSetARGain(v) { arGain = v; },
+    debugSetARTick(v) { arTick = v; },
+    debugARSweep() { return startARSweep(); },
+    debugSpawnARBigs() { spawnARBigs(); },
+    debugKillEnemy(i, force) { killEnemy(i, !!force); },
     // 调试：直接改能量 / 燃烧剩余秒数（验证复活燃烧不扣能量、二次复活给 3 秒）
     debugSetEnergy(v) { energy = v; shownEnergy = -1; },
     debugSetBurnLeft(v) { burnLeft = v; },
@@ -3115,6 +3460,8 @@ h1{
     debugSetRemaining(v) { remaining = v; deadline = performance.now() + v * 1000; },
     // 调试：直接把分数设成某个值（验证里程碑）
     setScore(v) { score = v; shownScore = -1; },
+    // 调试：直接触发一次得分事件（验证平台倍率/时间倍率）
+    debugGainScore(v) { return gainScore(v); },
     get bgm() {
       return {
         started: BGM.started,
