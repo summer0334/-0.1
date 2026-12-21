@@ -39,6 +39,9 @@ h1{font-family:var(--serif);font-weight:600;font-size:26px;letter-spacing:.14em;
 h2{font-family:var(--serif);font-weight:600;font-size:15px;letter-spacing:.12em;color:#f0fffb;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
 h2 .badge{font-family:var(--sans);font-weight:400;font-size:10px;letter-spacing:.08em;padding:2px 8px;border-radius:999px;border:1px solid rgba(142,245,208,.25);color:rgba(200,236,226,.7);}
 h2 .badge.rw{font-family:ui-monospace,Consolas,"SFMono-Regular",monospace;font-size:11px;letter-spacing:.03em;color:#ffe6a6;border-color:rgba(255,230,166,.45);cursor:pointer;user-select:text;-webkit-user-select:text;white-space:nowrap;}
+h2 .badge.scorch{font-family:ui-monospace,Consolas,"SFMono-Regular",monospace;font-size:10.5px;letter-spacing:.02em;color:#ffd2c8;border-color:rgba(255,120,110,.5);cursor:pointer;user-select:text;-webkit-user-select:text;white-space:nowrap;}
+.code-line{margin-top:9px;font-size:11px;color:rgba(200,230,224,.55);line-height:1.7;}
+.code-line .badge.scorch{margin-right:4px;}
 h2 #meReward{font-family:var(--sans);font-weight:400;font-size:10.5px;letter-spacing:.04em;color:rgba(255,230,166,.85);display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;}
 .muted{color:var(--ink-dim);font-size:12px;letter-spacing:.03em;}
 .small{font-size:11.5px;color:rgba(200,230,224,.55);letter-spacing:.04em;}
@@ -166,6 +169,8 @@ footer a{color:var(--mint);text-decoration:underline;}
       <div class="stat-box"><div class="lab">代币</div><div class="big-num" id="meTokens">0</div></div>
     </div>
 
+    <div id="meScorch" class="code-line" hidden></div>
+
     <div class="hr"></div>
     <h2 style="font-size:13.5px">排行榜 ID <span class="badge">随时可改</span></h2>
     <div class="inline">
@@ -197,7 +202,7 @@ footer a{color:var(--mint);text-decoration:underline;}
   <section class="card">
     <h2>代币道具 <span class="badge" id="tokenBadge">代币 0</span></h2>
     <div id="shopBody"></div>
-    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我曾安眠，赤染之茧】30 分钟，其余两个 12 小时。</p>
+    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我曾安眠，赤染之茧】30 分钟，其余普通道具 12 小时；【焦土协议】不看冷却，但每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次，且只能在每天上午 8-12 点（北京时间）使用；【AR-26710】不看冷却，购买后进入下一局时自动消耗并生效，不能手动使用。</p>
   </section>
 
   <!-- 每月奖励 -->
@@ -257,16 +262,30 @@ footer a{color:var(--mint);text-decoration:underline;}
     const h = Math.floor(m / 60);
     return h > 0 ? h + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : '') : m + ' 分钟';
   }
+  // 北京时间的小时（固定 UTC+8，无夏令时）
+  function shanghaiHour(ms) {
+    return new Date((ms || Date.now()) + 8 * 3600 * 1000).getUTCHours();
+  }
+  function scorchWindow() {
+    const w = (S.rules && S.rules.scorchWindow) || { startHour: 8, endHour: 12 };
+    return { start: w.startHour, end: w.endHour };
+  }
+  function scorchOpenNow(now) {
+    const w = scorchWindow();
+    const h = shanghaiHour(now);
+    return h >= w.start && h < w.end;
+  }
 
   function loadLocal() {
     try {
       const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
       S.token = (o && o.token) || '';
+      S.me = (o && o.me && typeof o.me === 'object') ? o.me : null;
       S.run = (o && o.run && Number(o.run.score) > 0) ? o.run : null;
-    } catch (e) { S.token = ''; S.run = null; }
+    } catch (e) { S.token = ''; S.me = null; S.run = null; }
   }
   function saveLocal() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ token: S.token, run: S.run || null })); } catch (e) {}
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ token: S.token, me: S.me || null, run: S.run || null })); } catch (e) {}
   }
 
   async function call(path, body, method) {
@@ -317,6 +336,20 @@ footer a{color:var(--mint);text-decoration:underline;}
     $('meTokens').textContent = S.me.tokens;
     $('nameInput').value = S.me.name;
     $('tokenBadge').textContent = '代币 ' + S.me.tokens;
+    // 焦土协议专用代码：和「每月 15 日结算」的奖励码分开保存、分开显示，不会互相覆盖
+    const scorchEl = $('meScorch');
+    if (scorchEl) {
+      const codes = Array.isArray(S.me.scorchCodes) ? S.me.scorchCodes.slice().reverse() : [];
+      if (codes.length) {
+        scorchEl.hidden = false;
+        scorchEl.innerHTML = '焦土协议代码 ' + codes.map((c) =>
+          '<span class="badge scorch" data-copy="' + esc(c.code) + '" title="' + esc((c.cycle || '') + ' · 点一下复制') + '">' + esc(c.code) + '</span>'
+        ).join('');
+      } else {
+        scorchEl.hidden = true;
+        scorchEl.innerHTML = '';
+      }
+    }
     renderRun();
   }
 
@@ -417,21 +450,38 @@ footer a{color:var(--mint);text-decoration:underline;}
   }
 
   function renderShop() {
-    const r = S.rules || { prices: { strike: 4, shield: 2, bias: 1 }, strikeAmount: 400, shieldDuration: 4 * 3600 * 1000, biasAmount: 200, biasMax: 200, buyCooldown: 12 * 3600 * 1000, cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000 }, maxInventory: 1 };
-    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000 };
+    const r = S.rules || {
+      prices: { strike: 4, shield: 2, bias: 1, scorch: 200, ar26710: 3 },
+      strikeAmount: 400, shieldDuration: 4 * 3600 * 1000, biasAmount: 200, biasMax: 200,
+      buyCooldown: 12 * 3600 * 1000,
+      cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0 },
+      maxInventory: 1, scorchWindow: { startHour: 8, endHour: 12 }, scorchMaxPerCycle: 1, scorchScoreMul: 0.5
+    };
+    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0 };
     const biasMax = r.biasMax != null ? r.biasMax : r.biasAmount;
     const inv = (S.me && S.me.inventory) || {};
     const last = (S.me && S.me.lastBuy) || {};
     const now = S.clock;
+    const scorchWin = scorchOpenNow(now);
+    const win = scorchWindow();
     const items = [
+      {
+        id: 'scorch', ico: '☄', name: '焦土协议',
+        desc: '使用后让星海榜上所有人的分数下降到 50%（向下取整，包括自己；护盾不阻挡）。每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次；只能在每天上午 ' + win.start + '-12 点（北京时间）使用。使用后获得一个 SC- 开头的专属代码，独立保存，不影响每月 15 日结算。'
+      },
+      {
+        id: 'ar26710', ico: 'A', name: 'AR-26710',
+        desc: '购买后在下一局游戏开始时自动消耗并生效 120 秒：每 5 秒自动锁定场上的小型终末、大型终末与光球，并沿直线接触它们（自动收取 / 击碎）；这 120 秒处于绝对无敌。'
+      },
       { id: 'strike', ico: '⚔', name: '我会看见，飞萤之火', desc: '选排行榜上任意一位其他玩家，把他的分数削 ' + r.strikeAmount + ' 分（不能对自己用）。对方在【自破碎的天空坠落】期间削不动，道具保留。' },
       { id: 'shield', ico: '◇', name: '自破碎的天空坠落', desc: '使用后 ' + Math.round(r.shieldDuration / 3600000) + ' 小时内，别人的削分道具削不动你的排行榜分数（可叠加时长，多张不叠层）。' },
       { id: 'bias', ico: '±', name: '我曾安眠，赤染之茧', desc: '随机增加或减少 0～' + biasMax + ' 排行榜分数（±0～' + biasMax + '，不会扣到负数）。可以对自己用，也可以选榜上任意一位玩家对他用。' }
     ];
     $('shopBody').innerHTML = items.map((it) => {
       const hold = inv[it.id] || 0;
-      const leftBuy = last[it.id] ? Math.max(0, (cds[it.id] || r.buyCooldown) - (now - last[it.id])) : 0;
+      const leftBuy = last[it.id] ? Math.max(0, (cds[it.id] != null ? cds[it.id] : r.buyCooldown) - (now - last[it.id])) : 0;
       const leftUse = it.id === 'shield' && S.me && S.me.shieldUntil > now ? S.me.shieldUntil - now : 0;
+      const scorchRedeemed = !!(S.me && S.me.scorchRedeemed);
       let ctl = '';
       if (!S.me) {
         ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>';
@@ -446,10 +496,19 @@ footer a{color:var(--mint);text-decoration:underline;}
             '<span style="display:flex;gap:5px;align-items:center"><select class="tgt" data-tgt="strike" aria-label="选择削谁的分数"><option value="">选一位玩家</option>' +
             S.lb.filter((x) => !x.me).map((x) => '<option value="' + esc(x.name) + '">' + x.rank + ' · ' + esc(x.name) + '</option>').join('') +
             '</select><button class="btn sm" data-use="strike" type="button">使用</button></span>';
+        } else if (it.id === 'scorch') {
+          // 不在 8-12 点内时先禁用；服务端仍会再校验一次
+          ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
+            '<button class="btn sm" data-use="scorch" type="button"' + (scorchWin ? '' : ' disabled') + '>' + (scorchWin ? '使用' : '8-12 点可用') + '</button>';
+        } else if (it.id === 'ar26710') {
+          ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span><span class="hold">已准备 · 下一局自动生效</span>';
         } else {
           ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
             '<button class="btn sm" data-use="' + it.id + '" type="button">使用</button>';
         }
+      } else if (it.id === 'scorch' && scorchRedeemed) {
+        ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span><span class="hold">本周期已兑换</span>' +
+          '<button class="btn sm" type="button" disabled>已兑换</button>';
       } else if (leftBuy > 0) {
         ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span><span class="hold">冷却 ' + fmtLeft(leftBuy) + '</span>' +
           '<button class="btn sm" type="button" disabled>购买</button>';
@@ -458,8 +517,15 @@ footer a{color:var(--mint);text-decoration:underline;}
           '<button class="btn sm" data-buy="' + it.id + '" type="button">购买</button>';
       }
       const extra = [];
-      if (hold > 0) extra.push('持有 ' + hold + ' / ' + r.maxInventory + '（先用了再买）');
+      if (hold > 0) extra.push(it.id === 'scorch' ? '持有 1 / 1（本周期限兑 1 次）' : it.id === 'ar26710' ? '持有 1 / 1（进入下一局时自动消耗）' : '持有 ' + hold + ' / ' + r.maxInventory + '（先用了再买）');
       if (leftUse > 0) extra.push('自破碎的天空坠落 剩余 ' + fmtLeft(leftUse));
+      if (it.id === 'scorch') {
+        if (S.me) {
+          const code = (S.me.scorchCodes || []).find((c) => c.cycle === S.me.scorchCycle);
+          if (code) extra.push('本周期代码 ' + code.code);
+          if (hold > 0 && !scorchWin) extra.push('使用时段：每天 ' + String(win.start).padStart(2, '0') + ':00-12:00（北京时间）');
+        }
+      }
       if (it.id === 'shield' && S.me && S.me.shieldUntil > now && hold > 0) {} // 已显示
       return '<div class="item"><div class="ico">' + it.ico + '</div><div class="body">' +
         '<div class="name">' + it.name + '</div><div class="desc">' + it.desc + '</div>' +
@@ -612,7 +678,7 @@ footer a{color:var(--mint);text-decoration:underline;}
       t.disabled = true;
       try {
         const r = await call('/api/buy', { item: t.dataset.buy });
-        S.me = r.me; toast(r.msg || '买好了'); renderAuth(); renderShop();
+        S.me = r.me; saveLocal(); toast(r.msg || '买好了'); renderAuth(); renderShop();
       } catch (err) { toast(err.message, true); t.disabled = false; }
       return;
     }
@@ -632,7 +698,7 @@ footer a{color:var(--mint);text-decoration:underline;}
           }
         }
         const r = await call('/api/use', payload);
-        S.me = r.me; toast(r.msg || '用掉了');
+        S.me = r.me; saveLocal(); toast(r.msg || '用掉了');
         S.clock = Date.now(); S.loadClockAt = Date.now();
         await refreshAll(true);
         if (r.target) { /* 被削的是别人 */ }
