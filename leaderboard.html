@@ -121,6 +121,15 @@ td .nm{display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellips
 .runbox .rb-msg.err{color:#ff9d93;}
 .runbox .rb-empty{font-size:12px;color:rgba(200,230,224,.5);line-height:1.7;}
 .empty{padding:18px 0;text-align:center;color:rgba(200,230,224,.4);font-size:12.5px;letter-spacing:.06em;}
+.mat-public{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,230,166,.28);background:linear-gradient(160deg, rgba(40,32,12,.5), rgba(10,14,16,.72));font-size:12.5px;color:#ffe6a6;letter-spacing:.04em;}
+.mat-public .lab{color:rgba(255,230,166,.72);font-size:11px;letter-spacing:.1em;}
+.mat-public b{font-family:var(--serif);font-size:17px;color:#fff3d0;font-variant-numeric:tabular-nums;margin:0 2px;}
+.mat-public .sub{font-size:11px;color:rgba(255,230,166,.6);}
+.bag-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(4,14,16,.55);border:1px solid rgba(255,230,166,.2);}
+.bag-row .bag-ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-family:var(--serif);font-size:17px;border:1px solid rgba(255,230,166,.32);background:rgba(30,22,8,.6);color:#ffe6a6;}
+.bag-row .bag-name{font-size:13px;color:#fff3d0;letter-spacing:.04em;}
+.bag-row .bag-desc{font-size:11px;color:rgba(200,230,224,.55);line-height:1.6;}
+.bag-row .bag-num{margin-left:auto;font-family:var(--serif);font-size:20px;color:#ffe6a6;font-variant-numeric:tabular-nums;}
 #statusLine{font-size:12px;letter-spacing:.04em;min-height:18px;margin-bottom:8px;}
 #statusLine.ok{color:var(--mint);}
 #statusLine.err{color:#ff9d93;}
@@ -179,6 +188,10 @@ footer a{color:var(--mint);text-decoration:underline;}
     </div>
 
     <div class="hr"></div>
+    <h2 style="font-size:13.5px">背包 <span class="badge">收纳【物料】</span></h2>
+    <div id="bagBody"></div>
+
+    <div class="hr"></div>
     <h2 style="font-size:13.5px">本局得分 <span class="badge">整局二选一</span></h2>
     <div id="runBox"></div>
 
@@ -187,6 +200,12 @@ footer a{color:var(--mint);text-decoration:underline;}
       <button class="btn danger sm" id="logoutBtn" type="button">退出登录</button>
     </div>
   </section>
+
+  <!-- 剩余可刷新【物料】公示（服务器共享 15 份，所有人可见） -->
+  <div id="materialPublic" class="mat-public">
+    <span><span class="lab">剩余可刷新【物料】</span> <b id="matPublicLeft">—</b> / <span id="matPublicTotal">15</span></span>
+    <span class="sub" id="matPublicSub"></span>
+  </div>
 
   <!-- 排行榜 -->
   <section class="card">
@@ -202,7 +221,7 @@ footer a{color:var(--mint);text-decoration:underline;}
   <section class="card">
     <h2>代币道具 <span class="badge" id="tokenBadge">代币 0</span></h2>
     <div id="shopBody"></div>
-    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我曾安眠，赤染之茧】30 分钟，其余普通道具 12 小时；【焦土协议】不看冷却，但每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次，且只能在每天上午 8-12 点（北京时间）使用；【AR-26710】不看冷却，购买后进入下一局时自动消耗并生效，不能手动使用。</p>
+    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我曾安眠，赤染之茧】30 分钟，其余普通道具 12 小时；【焦土协议】不看冷却，但每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次，且只能在每天上午 8-12 点（北京时间）使用；【AR-26710】不看冷却，购买后进入下一局时自动消耗并生效，不能手动使用；【一点小物料（不包邮）】放进背包、不占道具栏，每人限兑 1 次，每天 12:00（北京时间）刷新 5 份，全服累计 50 份后停止兑换，只有排行榜前 10 名可以兑换。</p>
   </section>
 
   <!-- 每月奖励 -->
@@ -231,6 +250,7 @@ footer a{color:var(--mint);text-decoration:underline;}
   const S = {
     token: '', me: null, rules: null, lb: [], myRank: 0, total: 0,
     rewards: [], run: null, clock: 0, loadClockAt: 0, meHasReward: false, busy: false,
+    material: null,   // 【物料】规则/库存/共享刷新剩余（来自 rules.material 或接口返回的 material）
     mineRewards: [],  // 我拿到的每月奖励码（/api/rewards 的 mine）：{ month, rank, score, code, at }
     rewardView: null  // 服务器判定：{ visible, month } 奖励码只在每月 16 日（北京时间）当天显示
   };
@@ -305,7 +325,11 @@ footer a{color:var(--mint);text-decoration:underline;}
       }
       throw err;
     }
-    if (data.rules) S.rules = data.rules;
+    if (data.rules) {
+      S.rules = data.rules;
+      if (data.rules.material) S.material = data.rules.material;
+    }
+    if (data.material) S.material = data.material;
     if (data.me) S.me = data.me;
     return data;
   }
@@ -351,6 +375,41 @@ footer a{color:var(--mint);text-decoration:underline;}
       }
     }
     renderRun();
+    renderBag();
+  }
+
+  // 背包：收纳【物料】（不在道具栏里，不需要也不能使用）
+  function renderBag() {
+    const host = $('bagBody');
+    if (!host) return;
+    if (!S.me) { host.innerHTML = ''; return; }
+    const n = Number(S.me.materials) || 0;
+    host.innerHTML = '<div class="bag-row"><div class="bag-ico">包</div><div>' +
+      '<div class="bag-name">一点小物料（不包邮）</div>' +
+      '<div class="bag-desc">' + (n > 0
+        ? '已在背包里收着 ' + n + ' 份（商城兑换或游戏内拾取金色光团获得）。'
+        : '还没有。商城兑换（30 代币、每人限 1 次）或在游戏里捡到金色光团都会放进这里。') +
+      '</div></div><div class="bag-num">' + n + '</div></div>';
+  }
+
+  // 排行榜上方公示：服务器共享 15 份【物料】游戏内刷新额度，剩余多少所有人都能看到
+  function renderMaterialPublic() {
+    const el = $('materialPublic');
+    if (!el) return;
+    const m = S.material || (S.rules && S.rules.material) || null;
+    const total = (m && m.spawnTotal) || 15;
+    const left = m ? m.spawnRemaining : null;
+    $('matPublicTotal').textContent = total;
+    $('matPublicLeft').textContent = left == null ? '—' : left;
+    const sub = [];
+    if (m) {
+      sub.push('已刷新 ' + m.spawned + ' / ' + total);
+      if (left === 0) sub.push('已全部刷新完，游戏内不再出现');
+      else sub.push('游戏内每 ' + m.spawnInterval + ' 秒检测一次，' + (m.spawnChance * 100).toFixed(1) + '% 概率生成，出现 ' + m.orbLife + ' 秒后消失');
+    } else {
+      sub.push('登录后查看');
+    }
+    $('matPublicSub').textContent = sub.join(' · ');
   }
 
   // 本局得分（本地挂着的那一局）：整局二选一——上传到排行榜（只保留最高一局，封顶 26710）或按 1000 分 = 1 枚代币换成代币（每局最多 5 枚）
@@ -451,20 +510,32 @@ footer a{color:var(--mint);text-decoration:underline;}
 
   function renderShop() {
     const r = S.rules || {
-      prices: { strike: 4, shield: 2, bias: 1, scorch: 200, ar26710: 3 },
+      prices: { strike: 4, shield: 2, bias: 1, scorch: 200, ar26710: 3, material: 30 },
       strikeAmount: 400, shieldDuration: 4 * 3600 * 1000, biasAmount: 200, biasMax: 200,
       buyCooldown: 12 * 3600 * 1000,
-      cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0 },
+      cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0, material: 0 },
       maxInventory: 1, scorchWindow: { startHour: 8, endHour: 12 }, scorchMaxPerCycle: 1, scorchScoreMul: 0.5
     };
-    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0 };
+    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0, material: 0 };
     const biasMax = r.biasMax != null ? r.biasMax : r.biasAmount;
     const inv = (S.me && S.me.inventory) || {};
     const last = (S.me && S.me.lastBuy) || {};
     const now = S.clock;
     const scorchWin = scorchOpenNow(now);
     const win = scorchWindow();
+    const mat = S.material || r.material || null;
+    const matPrice = (r.prices && r.prices.material) || 30;
+    const matDaily = (mat && mat.dailyQty) || 5;
+    const matStock = mat ? mat.stockRemaining : null;
+    const matTotal = (mat && mat.totalCap) || 50;
+    const matRedeemedAll = mat ? mat.totalRedeemed : null;
+    const matTop = (mat && mat.topRank) || 10;
+    const matHour = (mat && mat.refreshHour) || 12;
     const items = [
+      {
+        id: 'material', ico: '✦', name: '一点小物料（不包邮）',
+        desc: '放进背包的【物料】（不占道具栏、不能使用）。' + matPrice + ' 枚代币兑换 1 份：每天 ' + matHour + ':00（北京时间）刷新 ' + matDaily + ' 份可兑换数量，全服累计兑换 ' + matTotal + ' 份后停止兑换；每人限兑 1 次；只有排行榜前 ' + matTop + ' 名解锁兑换权。游戏内每 10 秒检测一次，0.1% 概率以金色光团出现，5 秒后消失，拾取后也会放进背包（服务器共享 15 份，剩余数量在排行榜上方公示）。'
+      },
       {
         id: 'scorch', ico: '☄', name: '焦土协议',
         desc: '使用后让星海榜上所有人的分数下降到 50%（向下取整，包括自己；护盾不阻挡）。每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次；只能在每天上午 ' + win.start + '-12 点（北京时间）使用。使用后获得一个 SC- 开头的专属代码，独立保存，不影响每月 15 日结算。'
@@ -483,7 +554,24 @@ footer a{color:var(--mint);text-decoration:underline;}
       const leftUse = it.id === 'shield' && S.me && S.me.shieldUntil > now ? S.me.shieldUntil - now : 0;
       const scorchRedeemed = !!(S.me && S.me.scorchRedeemed);
       let ctl = '';
-      if (!S.me) {
+      if (it.id === 'material') {
+        // 【物料】：不进道具栏，看的是每日库存 / 全服 50 份上限 / 每人 1 次 / 排行榜前 10 名
+        const priceTag = '<span class="price">' + matPrice + ' 代币</span>';
+        if (!S.me) {
+          ctl = priceTag;
+        } else if (S.me.materialRedeemed) {
+          ctl = priceTag + '<span class="hold">已兑换过</span><button class="btn sm" type="button" disabled>每人限兑 1 次</button>';
+        } else if (matRedeemedAll != null && matRedeemedAll >= matTotal) {
+          ctl = priceTag + '<span class="hold">全服 ' + matTotal + ' 份已兑完</span><button class="btn sm" type="button" disabled>停止兑换</button>';
+        } else if (!S.me.materialEligible) {
+          const rk = S.me.materialRank || 0;
+          ctl = priceTag + '<span class="hold">前 ' + matTop + ' 名可兑 · 你' + (rk ? '第 ' + rk + ' 名' : '还没上榜') + '</span><button class="btn sm" type="button" disabled>未解锁</button>';
+        } else if (matStock != null && matStock <= 0) {
+          ctl = priceTag + '<span class="hold">今日 ' + matDaily + ' 份已兑完</span><button class="btn sm" type="button" disabled>明天 ' + matHour + ':00 刷新</button>';
+        } else {
+          ctl = priceTag + '<button class="btn sm" data-buy="material" type="button">兑换</button>';
+        }
+      } else if (!S.me) {
         ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>';
       } else if (hold > 0) {
         if (it.id === 'bias') {
@@ -517,6 +605,12 @@ footer a{color:var(--mint);text-decoration:underline;}
           '<button class="btn sm" data-buy="' + it.id + '" type="button">购买</button>';
       }
       const extra = [];
+      if (it.id === 'material') {
+        if (matStock != null) extra.push('今日剩余 ' + matStock + ' / ' + matDaily + '（每天 ' + matHour + ':00 刷新）');
+        if (matRedeemedAll != null) extra.push('全服已兑 ' + matRedeemedAll + ' / ' + matTotal);
+        extra.push('每人限兑 1 次 · 仅排行榜前 ' + matTop + ' 名');
+        if (S.me && (S.me.materials || 0) > 0) extra.push('背包里已有 ' + S.me.materials + ' 份');
+      }
       if (hold > 0) extra.push(it.id === 'scorch' ? '持有 1 / 1（本周期限兑 1 次）' : it.id === 'ar26710' ? '持有 1 / 1（进入下一局时自动消耗）' : '持有 ' + hold + ' / ' + r.maxInventory + '（先用了再买）');
       if (leftUse > 0) extra.push('自破碎的天空坠落 剩余 ' + fmtLeft(leftUse));
       if (it.id === 'scorch') {
@@ -556,7 +650,7 @@ footer a{color:var(--mint);text-decoration:underline;}
     }).join('');
   }
 
-  function renderAll() { renderAuth(); renderLeaderboard(); renderShop(); renderRewards(); }
+  function renderAll() { renderAuth(); renderLeaderboard(); renderShop(); renderMaterialPublic(); renderRewards(); }
 
   // 奖励码只在每月 16 日（北京时间）当天显示：每分钟向服务器问一次「今天还是不是 16 号」，
   // 跨过零点（16 号 → 17 号 / 15 号 → 16 号）就重刷整页
@@ -583,7 +677,7 @@ footer a{color:var(--mint);text-decoration:underline;}
 
   // ---------- 数据加载 ----------
   async function refreshAll(silent) {
-    if (!S.token) { S.me = null; renderAll(); if (!silent) await loadPublicOnly(silent); return; }
+    if (!S.token) { S.me = null; renderAll(); await loadPublicOnly(silent); return; }
     try {
       const [meR, lbR, rwR] = await Promise.all([call('/api/me'), call('/api/leaderboard'), call('/api/rewards')]);
       S.me = meR.me || S.me;
@@ -622,6 +716,7 @@ footer a{color:var(--mint);text-decoration:underline;}
       S.clock = ping.now || Date.now(); S.loadClockAt = Date.now();
       publicLoaded = true;
       renderShop();
+      renderMaterialPublic();
     } catch (e) { if (!silent) setStatus(e.message, 'err'); }
   }
 
@@ -678,7 +773,7 @@ footer a{color:var(--mint);text-decoration:underline;}
       t.disabled = true;
       try {
         const r = await call('/api/buy', { item: t.dataset.buy });
-        S.me = r.me; saveLocal(); toast(r.msg || '买好了'); renderAuth(); renderShop();
+        S.me = r.me; saveLocal(); toast(r.msg || '买好了'); renderAuth(); renderShop(); renderMaterialPublic();
       } catch (err) { toast(err.message, true); t.disabled = false; }
       return;
     }
