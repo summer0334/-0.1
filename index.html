@@ -2406,8 +2406,12 @@ h1{
     if (q) return q.replace(/\/+$/, '');
     return '';
   })();
+  // 页面之间跳转时把 ?api= 带着走（页面放静态托管、接口在别处时不能丢）
+  function withApi(href) {
+    return LB_API ? href + '?api=' + encodeURIComponent(LB_API) : href;
+  }
   const LB = {
-    token: '', me: null, rules: null, serverNow: 0, arActive: false,
+    token: '', me: null, rules: null, serverNow: 0, arActive: false, danceArmed: false,
     // 上一局还没处理的得分：{ score, at, id }；只能整局上传到排行榜 或 按 1000 分 = 1 枚代币换成代币（每局最多 5 枚，其余作废）
     // 再开下一局时自动作废（start() 里清掉）
     run: null,
@@ -2454,7 +2458,14 @@ h1{
       let data = null;
       try { data = await res.json(); } catch (e) {}
       if (!res.ok || !data || data.ok === false) {
-        const err = new Error((data && data.error) || ('服务器返回 ' + res.status));
+        let msg = data && data.error;
+        if (!msg) {
+          msg = '服务器返回 ' + res.status;
+          if ((res.status === 405 || res.status === 404) && path.indexOf('/api/') === 0) {
+            msg = '服务器返回 ' + res.status + '：这里只是静态页面（例如 GitHub Pages），没有跑 server.js，排行榜接口用不了。请在装了 Node 的电脑上双击「启动排行榜服务器.bat」，再用 http://那台电脑的地址:8787/index.html 打开';
+          }
+        }
+        const err = new Error(msg);
         err.status = res.status;
         if (res.status === 401 && path !== '/api/login' && path !== '/api/register') { this.token = ''; this.me = null; this.save(); }
         throw err;
@@ -2467,13 +2478,14 @@ h1{
     // 开局：向服务器领这张本局的开局券（不用登录；断网/没服务器时静默失败，结算时还能补领）
     // 同样的接口：ensureTicket() 补领时传 false，绝不能顺带消耗【AR-26710】
     requestTicket(consumeAr) {
-      this.ticket = null; this.ticketAt = 0; this.arActive = false;
+      this.ticket = null; this.ticketAt = 0; this.arActive = false; this.danceArmed = false;
       const p = this.call('/api/runstart', { consumeAr: consumeAr === true }, 'POST').then((r) => {
         if (r && r.ticket) { this.ticket = r.ticket; this.ticketAt = r.at || Date.now(); }
         this.arActive = !!(r && r.arActive);
+        this.danceArmed = !!(r && r.danceArmed);   // 【舞！舞！舞！】生效中：本局得分自动入账
         if (r && r.me) { this.me = r.me; this.save(); }
         return r;
-      }).catch(() => { this.ticket = null; this.arActive = false; return null; });
+      }).catch(() => { this.ticket = null; this.arActive = false; this.danceArmed = false; return null; });
       this.ticketPending = p;
       return p;
     },
@@ -2515,6 +2527,17 @@ h1{
       this.clearRun();
       return r;
     },
+    // 【舞！舞！舞！】自动入账：用了道具的那一局，结算时由页面自动调 action:'auto'（75% 加得分的 50% / 25% 扣得分的 50%）
+    async settleDance() {
+      if (!this.token) throw new Error('先登录星海榜');
+      if (!this.run) throw new Error('没有待处理的本局得分');
+      await this.ensureTicket();
+      const r = await this.call('/api/run', { action: 'auto', score: this.run.score, runId: this.run.id, ticket: this.ticket || '' });
+      if (r && r.me) this.me = r.me;
+      this.danceArmed = false;
+      this.clearRun();
+      return r;
+    },
     setSession(token, me) {
       this.token = token || '';
       this.me = me || null;
@@ -2550,13 +2573,19 @@ h1{
     const maxTokens = Math.min(maxTokensPerRun, Math.floor(run.score / per));
     const credited = Math.min(run.score, uploadCap);
     const logged = !!LB.token;
+    // 【舞！舞！舞！】生效中：这一局自动入账，不给上传/换代币按钮（服务端也会拒）
+    if (logged && LB.me && LB.me.danceArmed && !(msgOverride && msgOverride.err)) {
+      resultRun.hidden = false;
+      resultRun.innerHTML = '本局得分 <b>' + run.score + '</b> · <b>【舞！舞！舞！】生效中</b>：这一局会自动入账到你的排行榜（75% 概率把得分的 50% 加到榜上，25% 概率改为扣掉得分的 50%），自动入账的局不能再上传/换代币';
+      return;
+    }
     resultRun.hidden = false;
     let html = '本局得分 <b>' + run.score + '</b> · 选一种去处（开下一局前有效）';
     if (!logged) {
       html += '<div class="rr-note" style="margin-top:6px">还没登录：先登录星海榜，再决定上传（封顶 ' + ((LB.rules && LB.rules.uploadCap) || 26710) + ' 分）或换代币（每局最多 ' + ((LB.rules && LB.rules.maxTokensPerRun) || 5) + ' 枚） · <a id="lbLink" role="button">打开星海榜</a></div>';
       resultRun.innerHTML = html;
       const a = $('lbLink');
-      if (a) a.addEventListener('click', () => { location.href = 'leaderboard.html'; });
+      if (a) a.addEventListener('click', () => { location.href = withApi('leaderboard.html'); });
       return;
     }
     html += '<div class="rr-row">' +
@@ -3020,8 +3049,26 @@ h1{
     if (score > 0) {
       LB.record(score);
       // 顺带刷新一下登录状态与规则（拿到 tokenPerPoints），回来再画选项
-      if (LB.token) LB.call('/api/me').catch(() => {}).finally(() => { if (state === 'result') renderResultRun(); });
       renderResultRun();
+      // 【舞！舞！舞！】生效中（服务器说 danceArmed）：这一局自动入账，不用玩家选
+      if (LB.token) {
+        LB.call('/api/me').catch(() => {}).then(async () => {
+          if (state !== 'result' || !LB.run || LB.busy) return;
+          if (LB.me && LB.me.danceArmed) {
+            LB.busy = true;
+            try {
+              const r = await LB.settleDance();
+              LB.busy = false;
+              if (state === 'result') renderResultRun({ text: (r && r.msg) || '【舞！舞！舞！】已自动入账' });
+            } catch (e) {
+              LB.busy = false;
+              if (state === 'result') renderResultRun({ text: (e && e.message) || '【舞！舞！舞！】自动入账失败', err: true });
+            }
+            return;
+          }
+          if (state === 'result') renderResultRun();
+        });
+      }
     } else if (resultRun) {
       resultRun.hidden = true; resultRun.innerHTML = '';
     }
@@ -3074,7 +3121,7 @@ h1{
   burnBtn.addEventListener('click', startBurn);
   lbBtns.forEach((b) => b.addEventListener('click', () => {
     if (state === 'playing') { toast('先打完这一局，再去星海榜'); return; }
-    location.href = 'leaderboard.html';
+    location.href = withApi('leaderboard.html');
   }));
   // 开局前顺手刷新一下登录状态（上一局没处理的得分留在本地，等你在结算页或星海榜页选去处）
   if (LB.token) LB.call('/api/me').catch(() => {});
