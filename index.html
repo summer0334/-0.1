@@ -913,6 +913,10 @@ h1{
   const REVIVE2_BURN = 3;         // 第二次复活后给 3 秒完全燃烧
   const REVIVE2_BONUS = 200;      // 第二次复活当前得分 +200
   let whiteTimer = 0;
+  // 【物料】游戏内每 10 秒检测一次（概率与 15 份共享额度都由服务器判定），金色光团 5 秒后消失
+  let materialTimer = 0, materialChecking = false;
+  const MATERIAL_CHECK_INTERVAL = 10;
+  const MATERIAL_ORB_LIFE = 5;
   // runTime：本局真实过去的秒数（只增不减），用来做「45 秒后加压」的判据
   let runTime = 0;
   // 白色光团给的庇护：invLeft 无敌剩余秒数，dblLeft 得分翻倍剩余秒数
@@ -955,7 +959,8 @@ h1{
     ember: makeGlow(255, 62, 54),
     emberCore: makeGlow(255, 34, 30),
     white: makeGlow(255, 255, 255),
-    whiteCore: makeGlow(238, 250, 255)
+    whiteCore: makeGlow(238, 250, 255),
+    material: makeGlow(255, 214, 120)
   };
 
   // ---------- 音效（WebAudio 合成，无外部文件） ----------
@@ -1261,6 +1266,62 @@ h1{
       collectible: true, age: 0, life: 8.5, fade: 0
     });
   }
+  // 【物料】金色光团：服务器判定命中才生成，出现 5 秒后消失；拾取后进背包
+  function spawnMaterialOrb(orbId, life) {
+    const x = rand(70, Math.max(71, w - 70));
+    const y = rand(150, Math.max(151, h * 0.72));
+    fireflies.push({
+      x, y,
+      vx: rand(-10, 10), vy: rand(-8, 8),
+      phase: rand(0, TAU), pulse: rand(1.2, 2.0),
+      r: 10,
+      alpha: 1,
+      type: 'material',
+      orbId: orbId || '',
+      collectible: true, age: 0, life: life > 0 ? life : MATERIAL_ORB_LIFE, fade: 0
+    });
+  }
+  // 拾取【物料】金色光团：本地先出提示，再由服务器把这一份放进背包
+  function pickMaterialOrb(f) {
+    burst(f.x, f.y, true);
+    for (let k = 0; k < 16; k++) {
+      const ang = rand(0, TAU), sp2 = rand(40, 170);
+      sparks.push({
+        x: f.x, y: f.y, vx: Math.cos(ang) * sp2, vy: Math.sin(ang) * sp2 - 8,
+        age: 0, life: rand(0.35, 0.8), r: rand(1.1, 2.6), gold: true
+      });
+    }
+    if (sparks.length > 240) sparks.splice(0, sparks.length - 240);
+    floats.push({
+      x: f.x, y: f.y, age: 0, life: 1.2,
+      text: '拾取【物料】', color: '#ffe6a6'
+    });
+    if (floats.length > 24) floats.shift();
+    Sound.kill();
+    const orbId = f.orbId || '';
+    if (!LB.token) { toast('登录星海榜后，拾取的【物料】才会放进背包'); return; }
+    if (!orbId) { toast('这颗【物料】没有记录，无法放进背包'); return; }
+    LB.call('/api/material/pick', { orbId }).then((r) => {
+      if (r && r.msg) toast(r.msg);
+    }).catch((e) => {
+      toast(e && e.message ? e.message : '拾取【物料】失败');
+    });
+  }
+  // 游戏内每 10 秒检测一次：概率与 15 份共享额度都由服务器判定，命中才在本局生成金色光团
+  function requestMaterialCheck() {
+    if (materialChecking || state !== 'playing' || !LB.token) return;
+    materialChecking = true;
+    LB.call('/api/material/check', {}, 'POST').then((r) => {
+      materialChecking = false;
+      if (!r || !r.spawned || state !== 'playing') return;
+      // 同一时间只留一颗【物料】光团
+      for (let i = fireflies.length - 1; i >= 0; i--) {
+        if (fireflies[i].type === 'material') fireflies.splice(i, 1);
+      }
+      spawnMaterialOrb(r.orbId, r.life || MATERIAL_ORB_LIFE);
+      toast(r.msg || ('【物料】出现了，' + MATERIAL_ORB_LIFE + ' 秒内捡起它'));
+    }).catch(() => { materialChecking = false; });
+  }
   function updateFireflies(dt, t) {
     for (let i = fireflies.length - 1; i >= 0; i--) {
       const f = fireflies[i];
@@ -1328,6 +1389,36 @@ h1{
 
     ctx.globalAlpha = a;
     ctx.drawImage(GLOW[f.type], f.x - g / 2, f.y - g / 2, g, g);
+
+    if (f.type === 'material') {
+      // 【物料】金色光团：更大的金色光晕 + 旋转金环 + 一只小包裹
+      ctx.globalAlpha = Math.min(1, a * 0.9);
+      ctx.strokeStyle = 'rgba(255,226,150,.9)';
+      ctx.lineWidth = 1.4;
+      const spin = t * 1.1 + f.phase;
+      for (let k = 0; k < 2; k++) {
+        const rr2 = r * (1.35 + k * 0.5);
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, rr2, spin + k * 2.4, spin + k * 2.4 + 2.4);
+        ctx.stroke();
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, a * 1.25);
+      ctx.translate(f.x, f.y);
+      ctx.rotate(Math.sin(t * 0.9 + f.phase) * 0.18);
+      ctx.fillStyle = '#ffe7ad';
+      rr(ctx, -5.6, -4.6, 11.2, 9.2, 1.8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(150,96,30,.8)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(0, -4.6); ctx.lineTo(0, 4.6);
+      ctx.moveTo(-5.6, -0.4); ctx.lineTo(5.6, -0.4);
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      return;
+    }
 
     if (f.type === 'white') {
       // 稀有白色光团：外圈缓慢旋转的细环 + 中心一颗星
@@ -2324,6 +2415,8 @@ h1{
     ticket: null,
     ticketAt: 0,
     ticketPending: null,
+    // 【物料】服务器下发的规则（剩余可刷新数量等）
+    material: null,
     // 正在处理中的本局得分就绪回调（结算页按钮用）
     onRun: null,
     busy: false,
@@ -2366,7 +2459,8 @@ h1{
         if (res.status === 401 && path !== '/api/login' && path !== '/api/register') { this.token = ''; this.me = null; this.save(); }
         throw err;
       }
-      if (data.rules) this.rules = data.rules;
+      if (data.rules) { this.rules = data.rules; if (data.rules.material) this.material = data.rules.material; }
+      if (data.material) this.material = data.material;
       if (data.me) { this.me = data.me; this.save(); }
       return data;
     },
@@ -2573,6 +2667,12 @@ h1{
       if (floats.length > 24) floats.shift();
       Sound.collect(combo, true);
       startRush();
+      return;
+    }
+
+    if (f.type === 'material') {
+      // 【物料】金色光团：不参与连击 / 得分，拾取后交给服务器放进背包
+      pickMaterialOrb(f);
       return;
     }
 
@@ -2827,6 +2927,8 @@ h1{
     rush = 0; rushMode = '';
     cakeTimer = rand(CAKE_GAP_MIN, CAKE_GAP_MAX);
     whiteTimer = rand(WHITE_GAP_MIN, WHITE_GAP_MAX);
+    materialTimer = MATERIAL_CHECK_INTERVAL;
+    materialChecking = false;
     runTime = 0;
     fireflies.length = 0;
     sparks.length = 0;
@@ -3213,6 +3315,12 @@ h1{
         if (fireflies.length < 11) spawnWhite();
         whiteTimer = rand(WHITE_GAP_MIN, WHITE_GAP_MAX);
       }
+      // 【物料】：每 10 秒向服务器检测一次（0.1% 概率，服务器共享 15 份）
+      materialTimer -= dt;
+      if (materialTimer <= 0) {
+        materialTimer = MATERIAL_CHECK_INTERVAL;
+        requestMaterialCheck();
+      }
 
       // 终末：出现间隔随时间逐步缩短；45 秒后间隔再减半 = 数量翻倍
       enemyTimer -= dt;
@@ -3434,6 +3542,12 @@ h1{
     get arGain() { return arGain; },
     get arSweep() { return arSweep; },
     get arSweepMarked() { return enemies.filter((e) => e.arMarked && e.dying <= 0).length + fireflies.filter((f) => f.arMarked && f.collectible).length; },
+    get materialOrbs() { return fireflies.filter((f) => f.type === 'material'); },
+    get materialTimer() { return materialTimer; },
+    // 调试：直接生成一颗【物料】金色光团 / 立刻跑一次服务器检测
+    debugSpawnMaterialOrb(orbId, life) { spawnMaterialOrb(orbId || '', life); },
+    debugMaterialCheck() { requestMaterialCheck(); },
+    debugSetMaterialTimer(v) { materialTimer = v; },
     get arRevive1Used() { return arRevive1Used; },
     get arRevive2Used() { return arRevive2Used; },
     get arSpecialBigCount() { return enemies.filter((e) => e.arSpecial && e.dying <= 0).length; },
