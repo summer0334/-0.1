@@ -94,7 +94,7 @@ tr.top3 td.rank{color:#ffbe9a;}
 tr.me{background:rgba(142,245,208,.07);}
 td .nm{display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;}
 .tag{font-size:9.5px;padding:1px 6px;border-radius:999px;border:1px solid rgba(142,245,208,.3);color:rgba(190,238,222,.8);margin-left:4px;white-space:nowrap;}
-.tag.shield{border-color:rgba(160,220,255,.5);color:#cdeeff;}
+.tag.shield{border-color:rgba(160,220,255,.5);color:#cdeeff;}.tag.shield b.shield-left{font-weight:400;font-family:ui-monospace,Consolas,monospace;letter-spacing:0;margin-left:3px;}
 .tag.me{border-color:rgba(255,230,166,.5);color:#ffe6a6;}
 .item{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid rgba(142,245,208,.08);}
 .item:last-child{border-bottom:none;}
@@ -146,7 +146,7 @@ footer a{color:var(--mint);text-decoration:underline;}
       <h1>星海榜</h1>
     </div>
     <div class="btn-row" style="margin-top:0">
-      <a class="btn ghost sm" href="index.html" style="text-decoration:none">回游戏</a>
+      <a class="btn ghost sm" href="index.html" data-back style="text-decoration:none">回游戏</a>
     </div>
   </header>
 
@@ -179,6 +179,7 @@ footer a{color:var(--mint);text-decoration:underline;}
     </div>
 
     <div id="meScorch" class="code-line" hidden></div>
+    <div id="meDance" class="code-line" hidden></div>
 
     <div class="hr"></div>
     <h2 style="font-size:13.5px">排行榜 ID <span class="badge">随时可改</span></h2>
@@ -232,7 +233,7 @@ footer a{color:var(--mint);text-decoration:underline;}
   </section>
 
   <footer>
-    流萤 · 点燃星海 同人小游戏 ｜ <a href="index.html">回到游戏</a><br>
+    流萤 · 点燃星海 同人小游戏 ｜ <a href="index.html" data-back>回到游戏</a><br>
     排行榜是联网的，账号与分数存在服务器上。
   </footer>
 </div>
@@ -246,6 +247,7 @@ footer a{color:var(--mint);text-decoration:underline;}
   // 页面放在服务器同目录时走相对路径；也可以 ?api=https://你的域名 指定
   const q = new URLSearchParams(location.search);
   const API = (q.get('api') || '').replace(/\/+$/, '');
+  function withApi(href) { return API ? href + '?api=' + encodeURIComponent(API) : href; }
 
   const S = {
     token: '', me: null, rules: null, lb: [], myRank: 0, total: 0,
@@ -281,6 +283,12 @@ footer a{color:var(--mint);text-decoration:underline;}
     const m = Math.ceil(ms / 60000);
     const h = Math.floor(m / 60);
     return h > 0 ? h + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : '') : m + ' 分钟';
+  }
+  // 排行榜上护盾的剩余时间倒计时：X 小时 X 分 X 秒
+  function fmtCountdown(ms) {
+    const t = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+    return (h > 0 ? h + ' 小时 ' : '') + (h > 0 || m > 0 ? m + ' 分 ' : '') + sec + ' 秒';
   }
   // 北京时间的小时（固定 UTC+8，无夏令时）
   function shanghaiHour(ms) {
@@ -318,7 +326,14 @@ footer a{color:var(--mint);text-decoration:underline;}
     let data = null;
     try { data = await res.json(); } catch (e) {}
     if (!res.ok || !data || data.ok === false) {
-      const err = new Error((data && data.error) || ('服务器返回 ' + res.status));
+      let msg = data && data.error;
+      if (!msg) {
+        msg = '服务器返回 ' + res.status;
+        if ((res.status === 405 || res.status === 404) && path.indexOf('/api/') === 0) {
+          msg = '服务器返回 ' + res.status + '：注册/登录要 POST 到 /api/...，这里只是静态页面（例如 GitHub Pages），没有跑 server.js。玩法页面可以放静态托管，但排行榜接口要点到真正运行着 node server.js 的那台服务器（在网址后加 ?api=http://服务器地址:8787）';
+        }
+      }
+      const err = new Error(msg);
       err.status = res.status;
       if (res.status === 401 && path !== '/api/login' && path !== '/api/register' && path !== '/api/logout') {
         S.token = ''; S.me = null; saveLocal();
@@ -358,6 +373,17 @@ footer a{color:var(--mint);text-decoration:underline;}
     }
     $('meScore').textContent = S.me.score;
     $('meTokens').textContent = S.me.tokens;
+    // 【舞！舞！舞！】状态：挂起（下一局自动入账）/ 上次自动入账结果
+    const dEl = $('meDance');
+    if (dEl) {
+      const armed = !!S.me.danceArmed;
+      const last = S.me.danceLast;
+      let txt = '';
+      if (armed) txt = '♪ 【舞！舞！舞！】已生效：下一局得分会自动入账（75% 把得分的 50% 加到榜上，25% 扣掉得分的 50%）';
+      else if (last && typeof last.delta === 'number') txt = '♪ 【舞！舞！舞！】上一局自动入账：' + (last.good ? '加分' : '反噬') + ' ' + (last.delta >= 0 ? '+' : '−') + Math.abs(last.delta) + '（' + last.before + ' → ' + last.after + '）';
+      dEl.hidden = !txt;
+      dEl.textContent = txt;
+    }
     $('nameInput').value = S.me.name;
     $('tokenBadge').textContent = '代币 ' + S.me.tokens;
     // 焦土协议专用代码：和「每月 15 日结算」的奖励码分开保存、分开显示，不会互相覆盖
@@ -497,26 +523,29 @@ footer a{color:var(--mint);text-decoration:underline;}
     empty.hidden = S.lb.length > 0;
     empty.textContent = '还没有人上榜，抢先占个位置吧。';
     $('lbCount').textContent = S.total ? '共 ' + S.total + ' 人' + (S.myRank ? ' · 你第 ' + S.myRank + ' 名' : '') : '';
+    const now = S.clock;
     tbody.innerHTML = S.lb.map((r) => {
       const cls = [r.rank <= 3 ? 'top' + r.rank : '', r.me ? 'me' : ''].join(' ').trim();
+      // 【自破碎的天空坠落】：排行榜上直接显示剩余时间倒计时（X 小时 X 分 X 秒）
+      // r.shieldUntil 是服务器时钟的到期时间戳；S.clock 跟着服务器时间走
       return '<tr class="' + cls + '">' +
         '<td class="rank">' + r.rank + '</td>' +
         '<td><span class="nm" title="' + esc(r.name) + '">' + esc(r.name) + '</span>' +
         (r.me ? '<span class="tag me">我</span>' : '') +
-        (r.shielded ? '<span class="tag shield">自破碎的天空坠落</span>' : '') + '</td>' +
+        (r.shielded ? '<span class="tag shield">自破碎的天空坠落 <b class="shield-left" data-until="' + (r.shieldUntil || 0) + '">' + (r.shieldUntil > 0 ? fmtCountdown(r.shieldUntil - now) : '') + '</b></span>' : '') + '</td>' +
         '<td class="r">' + r.score + '</td></tr>';
     }).join('');
   }
 
   function renderShop() {
     const r = S.rules || {
-      prices: { strike: 4, shield: 2, bias: 1, scorch: 200, ar26710: 3, material: 30 },
-      strikeAmount: 400, shieldDuration: 4 * 3600 * 1000, biasAmount: 200, biasMax: 200,
+      prices: { strike: 4, shield: 2, bias: 1, scorch: 200, ar26710: 3, material: 30, dance: 5, fool: 2 },
+      strikePercent: 0.10, strikeCap: 1000, strikeRewardPercent: 0.10, shieldDuration: 6 * 3600 * 1000, biasAmount: 200, biasMax: 200,
       buyCooldown: 12 * 3600 * 1000,
-      cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0, material: 0 },
+      cooldowns: { bias: 0, shield: 6 * 3600 * 1000, strike: 0, scorch: 0, ar26710: 0, material: 0, dance: 0, fool: 0 },
       maxInventory: 1, scorchWindow: { startHour: 8, endHour: 12 }, scorchMaxPerCycle: 1, scorchScoreMul: 0.5
     };
-    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0, material: 0 };
+    const cds = r.cooldowns || { bias: 0, shield: 6 * 3600 * 1000, strike: 0, scorch: 0, ar26710: 0, material: 0, dance: 0, fool: 0 };
     const biasMax = r.biasMax != null ? r.biasMax : r.biasAmount;
     const inv = (S.me && S.me.inventory) || {};
     const last = (S.me && S.me.lastBuy) || {};
@@ -544,9 +573,11 @@ footer a{color:var(--mint);text-decoration:underline;}
         id: 'ar26710', ico: 'A', name: 'AR-26710',
         desc: '购买后在下一局游戏开始时自动消耗并生效 120 秒：每 5 秒自动锁定场上的小型终末、大型终末与光球，并沿直线接触它们（自动收取 / 击碎）；这 120 秒处于绝对无敌。'
       },
-      { id: 'strike', ico: '⚔', name: '我会看见，飞萤之火', desc: '选排行榜上任意一位其他玩家，把他的分数削 ' + r.strikeAmount + ' 分（不能对自己用）。对方在【自破碎的天空坠落】期间削不动，道具保留。' },
-      { id: 'shield', ico: '◇', name: '自破碎的天空坠落', desc: '使用后 ' + Math.round(r.shieldDuration / 3600000) + ' 小时内，别人的削分道具削不动你的排行榜分数（可叠加时长，多张不叠层）。' },
-      { id: 'bias', ico: '±', name: '我曾安眠，赤染之茧', desc: '随机增加或减少 0～' + biasMax + ' 排行榜分数（±0～' + biasMax + '，不会扣到负数）。可以对自己用，也可以选榜上任意一位玩家对他用。' }
+      { id: 'strike', ico: '⚔', name: '我会看见，飞萤之火', desc: '选排行榜上任意一位其他玩家，扣掉他当前排行榜分数的 ' + Math.round((r.strikePercent != null ? r.strikePercent : 0.10) * 100) + '%（最多扣 ' + (r.strikeCap || 1000) + ' 分，向下取整），再把扣掉的分数的 ' + Math.round((r.strikeRewardPercent != null ? r.strikeRewardPercent : 0.10) * 100) + '% 加给你自己（向下取整）。不能对自己用；对方在【自破碎的天空坠落】期间削不动，道具保留。冷却 0。' },
+      { id: 'shield', ico: '◇', name: '自破碎的天空坠落', desc: '使用后 ' + Math.round(r.shieldDuration / 3600000) + ' 小时内，别人的削分道具削不动你的排行榜分数（可叠加时长，多张不叠层）；排行榜上会显示剩余时间倒计时。买下后的冷却 ' + Math.round((r.cooldowns && r.cooldowns.shield || 6 * 3600 * 1000) / 3600000) + ' 小时。' },
+      { id: 'bias', ico: '±', name: '我曾安眠，赤染之茧', desc: '随机增加或减少 0～' + biasMax + ' 排行榜分数（±0～' + biasMax + '，不会扣到负数）。可以对自己用，也可以选榜上任意一位玩家对他用。冷却 0。' },
+      { id: 'dance', ico: '♪', name: '舞！舞！舞！', desc: '使用后，下一局游戏得分的 50% 会自动入账到你的排行榜：75% 概率把这 50% 加到榜上，25% 概率改为从榜上扣掉这 50%（扣到 0 为止）。自动入账的那一局不能再上传/换代币。冷却 0。' },
+      { id: 'fool', ico: '?', name: '愚者面具', desc: '「将自己排行榜分数翻倍？！」。实际效果：20% 概率让当前排行榜分数真的翻倍，80% 概率让当前排行榜分数归零。冷却 0。' }
     ];
     $('shopBody').innerHTML = items.map((it) => {
       const hold = inv[it.id] || 0;
@@ -816,9 +847,12 @@ footer a{color:var(--mint);text-decoration:underline;}
     if (!S.me) return;
     S.clock += 1000;
     renderShop();
+    // 排行榜上的护盾倒计时每秒走一格（没人带盾时不重画）
+    if (S.lb.some((r) => r.shielded)) renderLeaderboard();
   }, 1000);
 
   // ---------- 启动 ----------
+  document.querySelectorAll('a[data-back]').forEach((a) => { a.href = withApi('index.html'); });
   loadLocal();
   renderAll();
   (async () => {
