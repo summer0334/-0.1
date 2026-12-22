@@ -236,12 +236,12 @@ footer a{color:var(--mint);text-decoration:underline;}
   <section class="card">
     <h2>代币道具 <span class="badge" id="tokenBadge">代币 0</span></h2>
     <div id="shopBody"></div>
-    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我曾安眠，赤染之茧】30 分钟，其余普通道具 12 小时；【焦土协议】不看冷却，但每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次，且只能在每天上午 8-12 点（北京时间）使用；【AR-26710】不看冷却，购买后进入下一局时自动消耗并生效，不能手动使用；【一点小物料（不包邮）】放进背包、不占道具栏，每人每天限兑 1 份，每天 12:00（北京时间）刷新 10 份，不再限制排行榜名次。</p>
+    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我会看见，飞萤之火】、【我曾安眠，赤染之茧】与【愚者面具】30 分钟，其余普通道具 12 小时；【焦土协议】不看冷却，但每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次，且只能在每天上午 8-12 点（北京时间）使用；【AR-26710】不看冷却，购买后进入下一局时自动消耗并生效，不能手动使用；【舞！舞！舞！】使用后为下一局准备效果；【愚者面具】使用后立即生效；【一点小物料（不包邮）】放进背包、不占道具栏，每人每天限兑 1 份，每天 12:00（北京时间）刷新 10 份，不再限制排行榜名次。</p>
   </section>
 
   <!-- 物料商店：用背包里的【物料】兑换藏品 -->
   <section class="card" id="materialShopCard">
-    <h2>物料商店 <span class="badge" id="matShopBadge">每月 1 日 16:00 后开放</span></h2>
+    <h2>物料商店 <span class="badge" id="matShopBadge">每月 1 日 00:00 起开放</span></h2>
     <p class="small" style="margin-bottom:9px">用背包里的【物料】兑换；兑换后直接放进背包，不占道具栏、不能使用。全服累计限量，每个账号每款限兑 1 个，先到先得。</p>
     <div id="matShopStatus" class="mat-shop-status"></div>
     <div id="matShopBody"></div>
@@ -311,12 +311,15 @@ footer a{color:var(--mint);text-decoration:underline;}
   function shanghaiHour(ms) {
     return new Date((ms || Date.now()) + 8 * 3600 * 1000).getUTCHours();
   }
-  // 物料商店开放时间：每月 1 日 16:00（北京时间）后开放，之后一直可兑换
+  // 物料商店开放时间：每月 1 日 00:00（北京时间）起开放，之后一直可兑换
   function materialShopOpenNow(ms) {
     const d = new Date((ms || Date.now()) + 8 * 3600 * 1000);
     const day = d.getUTCDate();
     const hour = d.getUTCHours();
-    return day > 1 || (day === 1 && hour >= 16);
+    const sm = (S.rules && S.rules.materialShop) || {};
+    const openDay = sm.openDay || 1;
+    const openHour = sm.openHour != null ? sm.openHour : 0;
+    return day > openDay || (day === openDay && hour >= openHour);
   }
   function scorchWindow() {
     const w = (S.rules && S.rules.scorchWindow) || { startHour: 8, endHour: 12 };
@@ -466,7 +469,7 @@ footer a{color:var(--mint);text-decoration:underline;}
     $('matPublicSub').textContent = sub.join(' · ');
   }
 
-  // 物料商店：用背包里的【物料】兑换藏品；每月 1 日 16:00（北京时间）后开放；全服限量
+  // 物料商店：用背包里的【物料】兑换藏品；每月 1 日 00:00（北京时间）起开放；全服限量
   function renderMaterialShop() {
     const host = $('matShopBody');
     const status = $('matShopStatus');
@@ -475,10 +478,10 @@ footer a{color:var(--mint);text-decoration:underline;}
     const ms = S.materialShop || (S.rules && S.rules.materialShop) || null;
     const defs = materialShopDefs();
     const open = materialShopOpenNow(S.clock || Date.now());
-    if (badge) badge.textContent = open ? '当前开放中' : '每月 1 日 16:00 后开放';
+    if (badge) badge.textContent = open ? '当前开放中' : '每月 1 日 00:00 起开放';
     const have = S.me ? (Number(S.me.materials) || 0) : 0;
     if (status) {
-      status.innerHTML = '<span><b>开放时间</b>：每月 1 日 16:00（北京时间）后 · ' +
+      status.innerHTML = '<span><b>开放时间</b>：每月 1 日 00:00（北京时间）起 · ' +
         (open ? '<span class="open">当前可兑换</span>' : '<span class="closed">当前未开放</span>') + '</span>' +
         (S.me ? '<span class="mine">我的【物料】 <b>' + have + '</b> 份</span>' : '<span class="sub">登录后可用背包里的【物料】兑换</span>');
     }
@@ -521,13 +524,17 @@ footer a{color:var(--mint);text-decoration:underline;}
     const run = S.run;
     if (!run) {
       box.innerHTML = '<div class="rb-empty">现在没有待处理的本局得分。打完一局后，在结算页或这里选它怎么用：' +
-        '整局二选一——<b>上传到排行榜</b>（榜上只保留你最高的一局，单局封顶 ' + uploadCap + ' 分），或按 ' + per + ' 分 = 1 枚代币<b>换成代币</b>（每局最多 ' + maxPerRun + ' 枚，想少换可以，剩下的分作废）；' +
+        '整局二选一——<b>上传到排行榜</b>（榜上只保留你最高的一局，普通一局封顶 ' + uploadCap + ' 分；【舞！舞！舞！】那一局可突破上限），或按 ' + per + ' 分 = 1 枚代币<b>换成代币</b>（每局最多 ' + maxPerRun + ' 枚，想少换可以，剩下的分作废）；' +
         '一局只能选一次，再开下一局还没处理就作废。</div>' +
         (msg ? '<div class="rb-msg' + (msg.err ? ' err' : '') + '">' + msg.text + '</div>' : '');
       return;
     }
-    // 每局最多换 5 枚（分数再多也一样）；上传超过 26710 按 26710 算
+    // 每局最多换 5 枚（分数再多也一样）；普通局上传超过 26710 按 26710 算；【舞！舞！舞！】那一局可突破上限
     const maxTokens = Math.min(maxPerRun, Math.floor(run.score / per));
+    const uncapped = run.uncapped === true;
+    const capNote = uncapped && run.score > uploadCap
+      ? '（【舞！舞！舞！】效果：本局突破 ' + uploadCap + ' 上限，按实际得分计入）'
+      : (!uncapped && run.score > uploadCap ? '（本局超过 ' + uploadCap + ' 分，按 ' + uploadCap + ' 分算）' : '');
     let html = '<div class="runbox"><div class="rb-score">本局 ' + run.score + ' 分</div>' +
       '<div class="rb-line">整局二选一，选完这一局就定了（再开下一局还没处理就作废）：</div><div class="rb-row"><div class="rb-btns">' +
       '<button class="btn sm" id="runUpload" type="button">上传到排行榜</button>';
@@ -540,8 +547,7 @@ footer a{color:var(--mint);text-decoration:underline;}
     }
     html += '</div>';
     html += '<div class="rb-line" style="margin-top:7px">上传：榜分只保留最高的一局，比现在（' + S.me.score + ' 分）高才替换' +
-      (run.score > uploadCap ? '（本局超过 ' + uploadCap + ' 分，按 ' + uploadCap + ' 分算）' : '') +
-      ' · 换过代币的局不能再上传 · 靠改分作弊的会被拒收</div>';
+      capNote + ' · 换过代币的局不能再上传 · 靠改分作弊的会被拒收</div>';
     if (msg) html += '<div class="rb-msg' + (msg.err ? ' err' : '') + '">' + msg.text + '</div>';
     html += '</div>';
     box.innerHTML = html;
@@ -597,12 +603,14 @@ footer a{color:var(--mint);text-decoration:underline;}
     $('lbCount').textContent = S.total ? '共 ' + S.total + ' 人' + (S.myRank ? ' · 你第 ' + S.myRank + ' 名' : '') : '';
     tbody.innerHTML = S.lb.map((r) => {
       const cls = [r.rank <= 3 ? 'top' + r.rank : '', r.me ? 'me' : ''].join(' ').trim();
+      // 护盾剩余时间：服务端返回绝对时间，页面按服务器时钟倒数显示
+      const shieldLeft = r.shielded ? Math.max(0, (Number(r.shieldUntil) || 0) - S.clock) : 0;
       return '<tr class="' + cls + '">' +
         '<td class="rank">' + r.rank + '</td>' +
         '<td><span class="nm" title="' + esc(r.name) + '">' + esc(r.name) + '</span>' +
         (r.me ? '<span class="tag me">我</span>' : '') +
         (r.bossKills ? '<span class="tag boss" title="已击杀【示死祸源：深魇蝗灾】 ' + r.bossKills + ' 次">深魇蝗灾 ×' + r.bossKills + '</span>' : '') +
-        (r.shielded ? '<span class="tag shield">自破碎的天空坠落</span>' : '') + '</td>' +
+        (shieldLeft > 0 ? '<span class="tag shield">自破碎的天空坠落 剩余 ' + fmtLeft(shieldLeft) + '</span>' : '') + '</td>' +
         '<td class="r">' + r.score + '</td></tr>';
     }).join('');
   }
@@ -625,14 +633,35 @@ footer a{color:var(--mint);text-decoration:underline;}
 
   function renderShop() {
     const r = S.rules || {
-      prices: { strike: 4, shield: 2, bias: 1, scorch: 200, ar26710: 3, material: 30 },
-      strikeAmount: 400, shieldDuration: 4 * 3600 * 1000, biasAmount: 200, biasMax: 200,
+      prices: { strike: 4, shield: 2, bias: 1, scorch: 200, ar26710: 3, material: 30, dance: 5, fool: 2 },
+      strikeLossPercent: 10, strikeGainPercent: 50, shieldDurations: [2, 3, 4, 5, 6],
+      danceOptions: [
+        { speedMul: 0.75, scoreMul: 0.75, chancePercent: 10 },
+        { speedMul: 1, scoreMul: 1, chancePercent: 40 },
+        { speedMul: 1.5, scoreMul: 1.5, chancePercent: 10 },
+        { speedMul: 2, scoreMul: 2, chancePercent: 40 }
+      ],
+      uploadCap: 26710, biasAmount: 200, biasMax: 200,
       buyCooldown: 12 * 3600 * 1000,
-      cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0, material: 0 },
+      cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 30 * 60 * 1000, scorch: 0, ar26710: 0, material: 0, dance: 12 * 3600 * 1000, fool: 30 * 60 * 1000 },
       maxInventory: 1, scorchWindow: { startHour: 8, endHour: 12 }, scorchMaxPerCycle: 1, scorchScoreMul: 0.5
     };
-    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0, material: 0 };
+    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 30 * 60 * 1000, scorch: 0, ar26710: 0, material: 0, dance: 12 * 3600 * 1000, fool: 30 * 60 * 1000 };
     const biasMax = r.biasMax != null ? r.biasMax : r.biasAmount;
+    const directions = r.danceOptions && r.danceOptions.length ? r.danceOptions : [
+      { speedMul: 0.75, scoreMul: 0.75, chancePercent: 10 },
+      { speedMul: 1, scoreMul: 1, chancePercent: 40 },
+      { speedMul: 1.5, scoreMul: 1.5, chancePercent: 10 },
+      { speedMul: 2, scoreMul: 2, chancePercent: 40 }
+    ];
+    const shieldHours = Array.isArray(r.shieldDurations) && r.shieldDurations.length ? r.shieldDurations : [2, 3, 4, 5, 6];
+    const strikeLoss = r.strikeLossPercent != null ? r.strikeLossPercent : 10;
+    const strikeGain = r.strikeGainPercent != null ? r.strikeGainPercent : 50;
+    const uploadCap = r.uploadCap || 26710;
+    const danceDesc = '使用后为下一局随机抽取：' + directions.map((o) =>
+      '速度×' + o.speedMul + '、得分×' + o.scoreMul + '（' + o.chancePercent + '%）'
+    ).join('；') + '。该局得分可以突破 ' + uploadCap + ' 分上限。';
+    const shieldDesc = '使用后随机获得 ' + shieldHours.join(' / ') + ' 小时护盾（每次随机其一；可叠加时长，多张不叠层）。期间别人的削分道具削不动你的排行榜分数，排行榜会显示剩余时间。';
     const inv = (S.me && S.me.inventory) || {};
     const last = (S.me && S.me.lastBuy) || {};
     const now = S.clock;
@@ -657,8 +686,17 @@ footer a{color:var(--mint);text-decoration:underline;}
         id: 'ar26710', ico: 'A', name: 'AR-26710',
         desc: '购买后在下一局游戏开始时自动消耗并生效 120 秒：每 5 秒自动锁定场上的小型终末、大型终末与光球，并沿直线接触它们（自动收取 / 击碎）；这 120 秒处于绝对无敌。'
       },
-      { id: 'strike', ico: '⚔', name: '我会看见，飞萤之火', desc: '选排行榜上任意一位其他玩家，把他的分数削 ' + r.strikeAmount + ' 分（不能对自己用）。对方在【自破碎的天空坠落】期间削不动，道具保留。' },
-      { id: 'shield', ico: '◇', name: '自破碎的天空坠落', desc: '使用后 ' + Math.round(r.shieldDuration / 3600000) + ' 小时内，别人的削分道具削不动你的排行榜分数（可叠加时长，多张不叠层）。' },
+      {
+        id: 'dance', ico: '♪', name: '舞！舞！舞！',
+        desc: danceDesc
+      },
+      {
+        id: 'fool', ico: '?', name: '愚者面具',
+        // 实际概率只在服务端，不在道具文本中展示
+        desc: '使用后使自己积分翻倍？！'
+      },
+      { id: 'strike', ico: '⚔', name: '我会看见，飞萤之火', desc: '选排行榜上任意一位其他玩家，使他的排行榜分数减少 ' + strikeLoss + '%，你获得其失去得分的 ' + strikeGain + '%（不能对自己用）。对方在【自破碎的天空坠落】期间削不动，道具保留。' },
+      { id: 'shield', ico: '◇', name: '自破碎的天空坠落', desc: shieldDesc },
       { id: 'bias', ico: '±', name: '我曾安眠，赤染之茧', desc: '随机增加或减少 0～' + biasMax + ' 排行榜分数（±0～' + biasMax + '，不会扣到负数）。可以对自己用，也可以选榜上任意一位玩家对他用。' }
     ];
     $('shopBody').innerHTML = items.map((it) => {
@@ -681,6 +719,9 @@ footer a{color:var(--mint);text-decoration:underline;}
         }
       } else if (!S.me) {
         ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>';
+      } else if (it.id === 'dance' && S.me.danceNext) {
+        ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
+          '<span class="hold">下一局已准备 · 速度×' + S.me.danceNext.speedMul + ' · 得分×' + S.me.danceNext.scoreMul + '</span>';
       } else if (hold > 0) {
         if (it.id === 'bias') {
           ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
@@ -721,6 +762,9 @@ footer a{color:var(--mint);text-decoration:underline;}
       }
       if (hold > 0) extra.push(it.id === 'scorch' ? '持有 1 / 1（本周期限兑 1 次）' : it.id === 'ar26710' ? '持有 1 / 1（进入下一局时自动消耗）' : '持有 ' + hold + ' / ' + r.maxInventory + '（先用了再买）');
       if (leftUse > 0) extra.push('自破碎的天空坠落 剩余 ' + fmtLeft(leftUse));
+      if (it.id === 'dance' && S.me && S.me.danceNext) {
+        extra.push('下一局：速度×' + S.me.danceNext.speedMul + ' · 得分×' + S.me.danceNext.scoreMul + '（下一局自动生效）');
+      }
       if (it.id === 'scorch') {
         if (S.me) {
           const code = (S.me.scorchCodes || []).find((c) => c.cycle === S.me.scorchCycle);
@@ -946,9 +990,10 @@ footer a{color:var(--mint);text-decoration:underline;}
     if (!S.me) return;
     renderShop();
   }, 1000);
-  // 物料商店开放状态每 10 秒检查一次（跨过每月 1 日 16:00 时自动刷新按钮）
+  // 物料商店开放状态每 10 秒检查一次（跨到每月 1 日 00:00 时自动刷新按钮）
   let materialRefreshAt = 0;
   setInterval(() => {
+    renderLeaderboard();
     renderMaterialShop();
     // 跨过每天 12:00（北京时间）时自动刷新：更新【物料】当天库存与“今天是否已兑换”
     const mat = S.material || (S.rules && S.rules.material);
