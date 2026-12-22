@@ -94,7 +94,7 @@ tr.top3 td.rank{color:#ffbe9a;}
 tr.me{background:rgba(142,245,208,.07);}
 td .nm{display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;}
 .tag{font-size:9.5px;padding:1px 6px;border-radius:999px;border:1px solid rgba(142,245,208,.3);color:rgba(190,238,222,.8);margin-left:4px;white-space:nowrap;}
-.tag.shield{border-color:rgba(160,220,255,.5);color:#cdeeff;}.tag.shield b.shield-left{font-weight:400;font-family:ui-monospace,Consolas,monospace;letter-spacing:0;margin-left:3px;}
+.tag.shield{border-color:rgba(160,220,255,.5);color:#cdeeff;}
 .tag.me{border-color:rgba(255,230,166,.5);color:#ffe6a6;}
 .item{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid rgba(142,245,208,.08);}
 .item:last-child{border-bottom:none;}
@@ -125,6 +125,20 @@ td .nm{display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellips
 .mat-public .lab{color:rgba(255,230,166,.72);font-size:11px;letter-spacing:.1em;}
 .mat-public b{font-family:var(--serif);font-size:17px;color:#fff3d0;font-variant-numeric:tabular-nums;margin:0 2px;}
 .mat-public .sub{font-size:11px;color:rgba(255,230,166,.6);}
+/* 物料商店：用【物料】兑换藏品 */
+.mat-shop-status{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(142,245,208,.2);background:rgba(4,14,16,.5);font-size:12px;color:var(--ink-dim);}
+.mat-shop-status b{color:#f0fffb;font-weight:600;}
+.mat-shop-status .open{color:var(--mint);}
+.mat-shop-status .closed{color:#ffcf8a;}
+.mat-shop-status .mine{color:var(--gold);}
+.mat-shop-status .mine b{color:#fff3d0;font-family:var(--serif);font-size:16px;font-variant-numeric:tabular-nums;}
+/* 排行榜击杀播报：【示死祸源：深魇蝗灾】 */
+.boss-feed{margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(170,110,255,.32);background:linear-gradient(160deg, rgba(36,20,60,.55), rgba(8,10,18,.72));}
+.boss-feed-title{font-size:11px;letter-spacing:.16em;color:rgba(206,172,255,.78);margin-bottom:5px;}
+.boss-feed-row{font-size:12.5px;color:#ecd9ff;line-height:1.8;letter-spacing:.03em;}
+.boss-feed-row b{color:#fff;font-weight:600;}
+.boss-feed-time{font-size:10.5px;color:rgba(206,172,255,.5);margin-left:6px;letter-spacing:0;}
+.tag.boss{border-color:rgba(190,140,255,.55);color:#e2c6ff;}
 .bag-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(4,14,16,.55);border:1px solid rgba(255,230,166,.2);}
 .bag-row .bag-ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-family:var(--serif);font-size:17px;border:1px solid rgba(255,230,166,.32);background:rgba(30,22,8,.6);color:#ffe6a6;}
 .bag-row .bag-name{font-size:13px;color:#fff3d0;letter-spacing:.04em;}
@@ -146,7 +160,7 @@ footer a{color:var(--mint);text-decoration:underline;}
       <h1>星海榜</h1>
     </div>
     <div class="btn-row" style="margin-top:0">
-      <a class="btn ghost sm" href="index.html" data-back style="text-decoration:none">回游戏</a>
+      <a class="btn ghost sm" href="index.html" style="text-decoration:none">回游戏</a>
     </div>
   </header>
 
@@ -179,7 +193,6 @@ footer a{color:var(--mint);text-decoration:underline;}
     </div>
 
     <div id="meScorch" class="code-line" hidden></div>
-    <div id="meDance" class="code-line" hidden></div>
 
     <div class="hr"></div>
     <h2 style="font-size:13.5px">排行榜 ID <span class="badge">随时可改</span></h2>
@@ -189,7 +202,7 @@ footer a{color:var(--mint);text-decoration:underline;}
     </div>
 
     <div class="hr"></div>
-    <h2 style="font-size:13.5px">背包 <span class="badge">收纳【物料】</span></h2>
+    <h2 style="font-size:13.5px">背包 <span class="badge">收纳【物料】与藏品</span></h2>
     <div id="bagBody"></div>
 
     <div class="hr"></div>
@@ -211,6 +224,7 @@ footer a{color:var(--mint);text-decoration:underline;}
   <!-- 排行榜 -->
   <section class="card">
     <h2>排行榜 <span class="badge" id="lbCount"></span></h2>
+    <div id="bossKillFeed" class="boss-feed" hidden></div>
     <table>
       <thead><tr><th>#</th><th>玩家</th><th class="r">分数</th></tr></thead>
       <tbody id="lbBody"></tbody>
@@ -222,7 +236,15 @@ footer a{color:var(--mint);text-decoration:underline;}
   <section class="card">
     <h2>代币道具 <span class="badge" id="tokenBadge">代币 0</span></h2>
     <div id="shopBody"></div>
-    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我曾安眠，赤染之茧】30 分钟，其余普通道具 12 小时；【焦土协议】不看冷却，但每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次，且只能在每天上午 8-12 点（北京时间）使用；【AR-26710】不看冷却，购买后进入下一局时自动消耗并生效，不能手动使用；【一点小物料（不包邮）】放进背包、不占道具栏，每人限兑 1 次，每天 12:00（北京时间）刷新 5 份，全服累计 50 份后停止兑换，只有排行榜前 10 名可以兑换。</p>
+    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我曾安眠，赤染之茧】30 分钟，其余普通道具 12 小时；【焦土协议】不看冷却，但每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次，且只能在每天上午 8-12 点（北京时间）使用；【AR-26710】不看冷却，购买后进入下一局时自动消耗并生效，不能手动使用；【一点小物料（不包邮）】放进背包、不占道具栏，每人每天限兑 1 份，每天 12:00（北京时间）刷新 10 份，不再限制排行榜名次。</p>
+  </section>
+
+  <!-- 物料商店：用背包里的【物料】兑换藏品 -->
+  <section class="card" id="materialShopCard">
+    <h2>物料商店 <span class="badge" id="matShopBadge">每月 1 日 16:00 后开放</span></h2>
+    <p class="small" style="margin-bottom:9px">用背包里的【物料】兑换；兑换后直接放进背包，不占道具栏、不能使用。全服累计限量，每个账号每款限兑 1 个，先到先得。</p>
+    <div id="matShopStatus" class="mat-shop-status"></div>
+    <div id="matShopBody"></div>
   </section>
 
   <!-- 每月奖励 -->
@@ -233,7 +255,7 @@ footer a{color:var(--mint);text-decoration:underline;}
   </section>
 
   <footer>
-    流萤 · 点燃星海 同人小游戏 ｜ <a href="index.html" data-back>回到游戏</a><br>
+    流萤 · 点燃星海 同人小游戏 ｜ <a href="index.html">回到游戏</a><br>
     排行榜是联网的，账号与分数存在服务器上。
   </footer>
 </div>
@@ -247,12 +269,13 @@ footer a{color:var(--mint);text-decoration:underline;}
   // 页面放在服务器同目录时走相对路径；也可以 ?api=https://你的域名 指定
   const q = new URLSearchParams(location.search);
   const API = (q.get('api') || '').replace(/\/+$/, '');
-  function withApi(href) { return API ? href + '?api=' + encodeURIComponent(API) : href; }
 
   const S = {
     token: '', me: null, rules: null, lb: [], myRank: 0, total: 0,
     rewards: [], run: null, clock: 0, loadClockAt: 0, meHasReward: false, busy: false,
     material: null,   // 【物料】规则/库存/共享刷新剩余（来自 rules.material 或接口返回的 material）
+    materialShop: null, // 【物料商店】规则/全服库存/开放时间（来自 rules.materialShop）
+    bossKills: [],    // 排行榜上的击杀播报（来自 /api/ping 或 /api/leaderboard）
     mineRewards: [],  // 我拿到的每月奖励码（/api/rewards 的 mine）：{ month, rank, score, code, at }
     rewardView: null  // 服务器判定：{ visible, month } 奖励码只在每月 16 日（北京时间）当天显示
   };
@@ -284,15 +307,16 @@ footer a{color:var(--mint);text-decoration:underline;}
     const h = Math.floor(m / 60);
     return h > 0 ? h + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : '') : m + ' 分钟';
   }
-  // 排行榜上护盾的剩余时间倒计时：X 小时 X 分 X 秒
-  function fmtCountdown(ms) {
-    const t = Math.max(0, Math.ceil(ms / 1000));
-    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
-    return (h > 0 ? h + ' 小时 ' : '') + (h > 0 || m > 0 ? m + ' 分 ' : '') + sec + ' 秒';
-  }
   // 北京时间的小时（固定 UTC+8，无夏令时）
   function shanghaiHour(ms) {
     return new Date((ms || Date.now()) + 8 * 3600 * 1000).getUTCHours();
+  }
+  // 物料商店开放时间：每月 1 日 16:00（北京时间）后开放，之后一直可兑换
+  function materialShopOpenNow(ms) {
+    const d = new Date((ms || Date.now()) + 8 * 3600 * 1000);
+    const day = d.getUTCDate();
+    const hour = d.getUTCHours();
+    return day > 1 || (day === 1 && hour >= 16);
   }
   function scorchWindow() {
     const w = (S.rules && S.rules.scorchWindow) || { startHour: 8, endHour: 12 };
@@ -326,14 +350,7 @@ footer a{color:var(--mint);text-decoration:underline;}
     let data = null;
     try { data = await res.json(); } catch (e) {}
     if (!res.ok || !data || data.ok === false) {
-      let msg = data && data.error;
-      if (!msg) {
-        msg = '服务器返回 ' + res.status;
-        if ((res.status === 405 || res.status === 404) && path.indexOf('/api/') === 0) {
-          msg = '服务器返回 ' + res.status + '：注册/登录要 POST 到 /api/...，这里只是静态页面（例如 GitHub Pages），没有跑 server.js。玩法页面可以放静态托管，但排行榜接口要点到真正运行着 node server.js 的那台服务器（在网址后加 ?api=http://服务器地址:8787）';
-        }
-      }
-      const err = new Error(msg);
+      const err = new Error((data && data.error) || ('服务器返回 ' + res.status));
       err.status = res.status;
       if (res.status === 401 && path !== '/api/login' && path !== '/api/register' && path !== '/api/logout') {
         S.token = ''; S.me = null; saveLocal();
@@ -343,8 +360,11 @@ footer a{color:var(--mint);text-decoration:underline;}
     if (data.rules) {
       S.rules = data.rules;
       if (data.rules.material) S.material = data.rules.material;
+      if (data.rules.materialShop) S.materialShop = data.rules.materialShop;
     }
     if (data.material) S.material = data.material;
+    if (data.materialShop) S.materialShop = data.materialShop;
+    if (Array.isArray(data.bossKills)) S.bossKills = data.bossKills;
     if (data.me) S.me = data.me;
     return data;
   }
@@ -373,17 +393,6 @@ footer a{color:var(--mint);text-decoration:underline;}
     }
     $('meScore').textContent = S.me.score;
     $('meTokens').textContent = S.me.tokens;
-    // 【舞！舞！舞！】状态：挂起（下一局自动入账）/ 上次自动入账结果
-    const dEl = $('meDance');
-    if (dEl) {
-      const armed = !!S.me.danceArmed;
-      const last = S.me.danceLast;
-      let txt = '';
-      if (armed) txt = '♪ 【舞！舞！舞！】已生效：下一局得分会自动入账（75% 把得分的 50% 加到榜上，25% 扣掉得分的 50%）';
-      else if (last && typeof last.delta === 'number') txt = '♪ 【舞！舞！舞！】上一局自动入账：' + (last.good ? '加分' : '反噬') + ' ' + (last.delta >= 0 ? '+' : '−') + Math.abs(last.delta) + '（' + last.before + ' → ' + last.after + '）';
-      dEl.hidden = !txt;
-      dEl.textContent = txt;
-    }
     $('nameInput').value = S.me.name;
     $('tokenBadge').textContent = '代币 ' + S.me.tokens;
     // 焦土协议专用代码：和「每月 15 日结算」的奖励码分开保存、分开显示，不会互相覆盖
@@ -404,18 +413,37 @@ footer a{color:var(--mint);text-decoration:underline;}
     renderBag();
   }
 
-  // 背包：收纳【物料】（不在道具栏里，不需要也不能使用）
+  // 背包：收纳【物料】与物料商店藏品（都不在道具栏里，不需要也不能使用）
+  function materialShopDefs() {
+    const ms = S.materialShop || (S.rules && S.rules.materialShop);
+    if (ms && Array.isArray(ms.items)) return ms.items;
+    return [
+      { id: 'film', name: '底片', price: 1, total: 65, remaining: 0, perUserLimit: 1 },
+      { id: 'lens', name: '小型透镜立牌', price: 10, total: 1, remaining: 0, perUserLimit: 1 },
+      { id: 'tape', name: '胶片底带', price: 5, total: 2, remaining: 0, perUserLimit: 1 }
+    ];
+  }
   function renderBag() {
     const host = $('bagBody');
     if (!host) return;
     if (!S.me) { host.innerHTML = ''; return; }
     const n = Number(S.me.materials) || 0;
+    const col = S.me.collectibles || {};
+    const defs = materialShopDefs();
+    const ico = { film: '片', lens: '镜', tape: '带' };
+    const rows = defs.map((it) => {
+      const c = Number(col[it.id]) || 0;
+      return '<div class="bag-row"><div class="bag-ico">' + (ico[it.id] || '藏') + '</div><div>' +
+        '<div class="bag-name">' + esc(it.name) + '</div>' +
+        '<div class="bag-desc">物料商店藏品' + (c > 0 ? '，已在背包里收着 ' + c + ' 个。' : '，还没有；可在物料商店用【物料】兑换。') +
+        '</div></div><div class="bag-num">' + c + '</div></div>';
+    }).join('');
     host.innerHTML = '<div class="bag-row"><div class="bag-ico">包</div><div>' +
       '<div class="bag-name">一点小物料（不包邮）</div>' +
       '<div class="bag-desc">' + (n > 0
-        ? '已在背包里收着 ' + n + ' 份（商城兑换或游戏内拾取金色光团获得）。'
-        : '还没有。商城兑换（30 代币、每人限 1 次）或在游戏里捡到金色光团都会放进这里。') +
-      '</div></div><div class="bag-num">' + n + '</div></div>';
+        ? '已在背包里收着 ' + n + ' 份（商城兑换或游戏内拾取金色光团获得），可用于物料商店兑换藏品。'
+        : '还没有。商城兑换（30 代币、每人每天限兑 1 份）或在游戏里捡到金色光团都会放进这里，可用于物料商店兑换藏品。') +
+      '</div></div><div class="bag-num">' + n + '</div></div>' + rows;
   }
 
   // 排行榜上方公示：服务器共享 15 份【物料】游戏内刷新额度，剩余多少所有人都能看到
@@ -436,6 +464,50 @@ footer a{color:var(--mint);text-decoration:underline;}
       sub.push('登录后查看');
     }
     $('matPublicSub').textContent = sub.join(' · ');
+  }
+
+  // 物料商店：用背包里的【物料】兑换藏品；每月 1 日 16:00（北京时间）后开放；全服限量
+  function renderMaterialShop() {
+    const host = $('matShopBody');
+    const status = $('matShopStatus');
+    const badge = $('matShopBadge');
+    if (!host) return;
+    const ms = S.materialShop || (S.rules && S.rules.materialShop) || null;
+    const defs = materialShopDefs();
+    const open = materialShopOpenNow(S.clock || Date.now());
+    if (badge) badge.textContent = open ? '当前开放中' : '每月 1 日 16:00 后开放';
+    const have = S.me ? (Number(S.me.materials) || 0) : 0;
+    if (status) {
+      status.innerHTML = '<span><b>开放时间</b>：每月 1 日 16:00（北京时间）后 · ' +
+        (open ? '<span class="open">当前可兑换</span>' : '<span class="closed">当前未开放</span>') + '</span>' +
+        (S.me ? '<span class="mine">我的【物料】 <b>' + have + '</b> 份</span>' : '<span class="sub">登录后可用背包里的【物料】兑换</span>');
+    }
+    if (!ms) {
+      host.innerHTML = '<div class="empty">物料商店信息加载中…</div>';
+      return;
+    }
+    const col = (S.me && S.me.collectibles) || {};
+    host.innerHTML = defs.map((it) => {
+      const remaining = Number(it.remaining) || 0;
+      const price = Number(it.price) || 0;
+      const owned = Number(col[it.id]) || 0;
+      const perUser = Number(it.perUserLimit) || 1;
+      let ctl;
+      if (!S.me) ctl = '<button class="btn sm" type="button" disabled>先登录</button>';
+      else if (!open) ctl = '<button class="btn sm" type="button" disabled>未开放</button>';
+      else if (owned >= perUser) ctl = '<button class="btn sm" type="button" disabled>已拥有</button>';
+      else if (remaining <= 0) ctl = '<button class="btn sm" type="button" disabled>已兑完</button>';
+      else if (have < price) ctl = '<button class="btn sm" type="button" disabled>物料不足</button>';
+      else ctl = '<button class="btn sm" type="button" data-buy-material-shop="' + esc(it.id) + '">兑换</button>';
+      const extra = [];
+      if (ms && it.total != null) extra.push('全服剩余 ' + remaining + ' / ' + it.total);
+      if (S.me) extra.push('每人限兑 ' + perUser + ' 个 · 背包已有 ' + owned + ' 个');
+      return '<div class="item"><div class="ico">' + (it.id === 'film' ? '片' : it.id === 'lens' ? '镜' : it.id === 'tape' ? '带' : '藏') + '</div><div class="body">' +
+        '<div class="name">' + esc(it.name) + '</div>' +
+        '<div class="desc">物料商店限定藏品，每个账号每款限兑 ' + perUser + ' 个；兑换后直接放进背包，不占道具栏、不能使用。</div>' +
+        (extra.length ? '<div class="hold" style="margin-top:3px;white-space:normal">' + extra.join(' · ') + '</div>' : '') +
+        '</div><div class="ctl"><span class="price">' + price + ' 物料</span>' + ctl + '</div></div>';
+    }).join('');
   }
 
   // 本局得分（本地挂着的那一局）：整局二选一——上传到排行榜（只保留最高一局，封顶 26710）或按 1000 分 = 1 枚代币换成代币（每局最多 5 枚）
@@ -523,29 +595,43 @@ footer a{color:var(--mint);text-decoration:underline;}
     empty.hidden = S.lb.length > 0;
     empty.textContent = '还没有人上榜，抢先占个位置吧。';
     $('lbCount').textContent = S.total ? '共 ' + S.total + ' 人' + (S.myRank ? ' · 你第 ' + S.myRank + ' 名' : '') : '';
-    const now = S.clock;
     tbody.innerHTML = S.lb.map((r) => {
       const cls = [r.rank <= 3 ? 'top' + r.rank : '', r.me ? 'me' : ''].join(' ').trim();
-      // 【自破碎的天空坠落】：排行榜上直接显示剩余时间倒计时（X 小时 X 分 X 秒）
-      // r.shieldUntil 是服务器时钟的到期时间戳；S.clock 跟着服务器时间走
       return '<tr class="' + cls + '">' +
         '<td class="rank">' + r.rank + '</td>' +
         '<td><span class="nm" title="' + esc(r.name) + '">' + esc(r.name) + '</span>' +
         (r.me ? '<span class="tag me">我</span>' : '') +
-        (r.shielded ? '<span class="tag shield">自破碎的天空坠落 <b class="shield-left" data-until="' + (r.shieldUntil || 0) + '">' + (r.shieldUntil > 0 ? fmtCountdown(r.shieldUntil - now) : '') + '</b></span>' : '') + '</td>' +
+        (r.bossKills ? '<span class="tag boss" title="已击杀【示死祸源：深魇蝗灾】 ' + r.bossKills + ' 次">深魇蝗灾 ×' + r.bossKills + '</span>' : '') +
+        (r.shielded ? '<span class="tag shield">自破碎的天空坠落</span>' : '') + '</td>' +
         '<td class="r">' + r.score + '</td></tr>';
     }).join('');
   }
 
+  // 排行榜上的击杀播报：谁击杀了【示死祸源：深魇蝗灾】（不登录也能看到公开记录）
+  function renderBossKills() {
+    const host = $('bossKillFeed');
+    if (!host) return;
+    const list = Array.isArray(S.bossKills) ? S.bossKills : [];
+    if (!list.length) { host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    const bossName = (S.rules && S.rules.boss && S.rules.boss.name) || '示死祸源：深魇蝗灾';
+    host.innerHTML = '<div class="boss-feed-title">击杀播报</div>' +
+      list.slice(0, 10).map((k) =>
+        '<div class="boss-feed-row"><b>' + esc(k.name || '玩家') + '</b> 击杀【' + esc(bossName) + '】' +
+        (k.at ? '<span class="boss-feed-time">' + esc(fmtTime(k.at)) + '</span>' : '') +
+        '</div>'
+      ).join('');
+  }
+
   function renderShop() {
     const r = S.rules || {
-      prices: { strike: 4, shield: 2, bias: 1, scorch: 200, ar26710: 3, material: 30, dance: 5, fool: 2 },
-      strikePercent: 0.10, strikeCap: 1000, strikeRewardPercent: 0.10, shieldDuration: 6 * 3600 * 1000, biasAmount: 200, biasMax: 200,
+      prices: { strike: 4, shield: 2, bias: 1, scorch: 200, ar26710: 3, material: 30 },
+      strikeAmount: 400, shieldDuration: 4 * 3600 * 1000, biasAmount: 200, biasMax: 200,
       buyCooldown: 12 * 3600 * 1000,
-      cooldowns: { bias: 0, shield: 6 * 3600 * 1000, strike: 0, scorch: 0, ar26710: 0, material: 0, dance: 0, fool: 0 },
+      cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0, material: 0 },
       maxInventory: 1, scorchWindow: { startHour: 8, endHour: 12 }, scorchMaxPerCycle: 1, scorchScoreMul: 0.5
     };
-    const cds = r.cooldowns || { bias: 0, shield: 6 * 3600 * 1000, strike: 0, scorch: 0, ar26710: 0, material: 0, dance: 0, fool: 0 };
+    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 12 * 3600 * 1000, scorch: 0, ar26710: 0, material: 0 };
     const biasMax = r.biasMax != null ? r.biasMax : r.biasAmount;
     const inv = (S.me && S.me.inventory) || {};
     const last = (S.me && S.me.lastBuy) || {};
@@ -554,16 +640,14 @@ footer a{color:var(--mint);text-decoration:underline;}
     const win = scorchWindow();
     const mat = S.material || r.material || null;
     const matPrice = (r.prices && r.prices.material) || 30;
-    const matDaily = (mat && mat.dailyQty) || 5;
+    const matDaily = (mat && mat.dailyQty) || 10;
+    const matPerUser = (mat && mat.dailyPerUser) || 1;
     const matStock = mat ? mat.stockRemaining : null;
-    const matTotal = (mat && mat.totalCap) || 50;
-    const matRedeemedAll = mat ? mat.totalRedeemed : null;
-    const matTop = (mat && mat.topRank) || 10;
     const matHour = (mat && mat.refreshHour) || 12;
     const items = [
       {
         id: 'material', ico: '✦', name: '一点小物料（不包邮）',
-        desc: '放进背包的【物料】（不占道具栏、不能使用）。' + matPrice + ' 枚代币兑换 1 份：每天 ' + matHour + ':00（北京时间）刷新 ' + matDaily + ' 份可兑换数量，全服累计兑换 ' + matTotal + ' 份后停止兑换；每人限兑 1 次；只有排行榜前 ' + matTop + ' 名解锁兑换权。游戏内每 10 秒检测一次，0.1% 概率以金色光团出现，5 秒后消失，拾取后也会放进背包（服务器共享 15 份，剩余数量在排行榜上方公示）。'
+        desc: '放进背包的【物料】（不占道具栏、不能使用）。' + matPrice + ' 枚代币兑换 1 份：每天 ' + matHour + ':00（北京时间）刷新 ' + matDaily + ' 份可兑换数量（全服共享），每人每天限兑 ' + matPerUser + ' 份；不再限制排行榜名次，也没有全服累计兑换上限。游戏内每 10 秒检测一次，0.1% 概率以金色光团出现，5 秒后消失，拾取后也会放进背包（服务器共享 15 份，剩余数量在排行榜上方公示）。'
       },
       {
         id: 'scorch', ico: '☄', name: '焦土协议',
@@ -573,11 +657,9 @@ footer a{color:var(--mint);text-decoration:underline;}
         id: 'ar26710', ico: 'A', name: 'AR-26710',
         desc: '购买后在下一局游戏开始时自动消耗并生效 120 秒：每 5 秒自动锁定场上的小型终末、大型终末与光球，并沿直线接触它们（自动收取 / 击碎）；这 120 秒处于绝对无敌。'
       },
-      { id: 'strike', ico: '⚔', name: '我会看见，飞萤之火', desc: '选排行榜上任意一位其他玩家，扣掉他当前排行榜分数的 ' + Math.round((r.strikePercent != null ? r.strikePercent : 0.10) * 100) + '%（最多扣 ' + (r.strikeCap || 1000) + ' 分，向下取整），再把扣掉的分数的 ' + Math.round((r.strikeRewardPercent != null ? r.strikeRewardPercent : 0.10) * 100) + '% 加给你自己（向下取整）。不能对自己用；对方在【自破碎的天空坠落】期间削不动，道具保留。冷却 0。' },
-      { id: 'shield', ico: '◇', name: '自破碎的天空坠落', desc: '使用后 ' + Math.round(r.shieldDuration / 3600000) + ' 小时内，别人的削分道具削不动你的排行榜分数（可叠加时长，多张不叠层）；排行榜上会显示剩余时间倒计时。买下后的冷却 ' + Math.round((r.cooldowns && r.cooldowns.shield || 6 * 3600 * 1000) / 3600000) + ' 小时。' },
-      { id: 'bias', ico: '±', name: '我曾安眠，赤染之茧', desc: '随机增加或减少 0～' + biasMax + ' 排行榜分数（±0～' + biasMax + '，不会扣到负数）。可以对自己用，也可以选榜上任意一位玩家对他用。冷却 0。' },
-      { id: 'dance', ico: '♪', name: '舞！舞！舞！', desc: '使用后，下一局游戏得分的 50% 会自动入账到你的排行榜：75% 概率把这 50% 加到榜上，25% 概率改为从榜上扣掉这 50%（扣到 0 为止）。自动入账的那一局不能再上传/换代币。冷却 0。' },
-      { id: 'fool', ico: '?', name: '愚者面具', desc: '「将自己排行榜分数翻倍？！」。实际效果：20% 概率让当前排行榜分数真的翻倍，80% 概率让当前排行榜分数归零。冷却 0。' }
+      { id: 'strike', ico: '⚔', name: '我会看见，飞萤之火', desc: '选排行榜上任意一位其他玩家，把他的分数削 ' + r.strikeAmount + ' 分（不能对自己用）。对方在【自破碎的天空坠落】期间削不动，道具保留。' },
+      { id: 'shield', ico: '◇', name: '自破碎的天空坠落', desc: '使用后 ' + Math.round(r.shieldDuration / 3600000) + ' 小时内，别人的削分道具削不动你的排行榜分数（可叠加时长，多张不叠层）。' },
+      { id: 'bias', ico: '±', name: '我曾安眠，赤染之茧', desc: '随机增加或减少 0～' + biasMax + ' 排行榜分数（±0～' + biasMax + '，不会扣到负数）。可以对自己用，也可以选榜上任意一位玩家对他用。' }
     ];
     $('shopBody').innerHTML = items.map((it) => {
       const hold = inv[it.id] || 0;
@@ -586,17 +668,12 @@ footer a{color:var(--mint);text-decoration:underline;}
       const scorchRedeemed = !!(S.me && S.me.scorchRedeemed);
       let ctl = '';
       if (it.id === 'material') {
-        // 【物料】：不进道具栏，看的是每日库存 / 全服 50 份上限 / 每人 1 次 / 排行榜前 10 名
+        // 【物料】：不进道具栏，看的是每日全服库存、每人每天 1 份
         const priceTag = '<span class="price">' + matPrice + ' 代币</span>';
         if (!S.me) {
           ctl = priceTag;
-        } else if (S.me.materialRedeemed) {
-          ctl = priceTag + '<span class="hold">已兑换过</span><button class="btn sm" type="button" disabled>每人限兑 1 次</button>';
-        } else if (matRedeemedAll != null && matRedeemedAll >= matTotal) {
-          ctl = priceTag + '<span class="hold">全服 ' + matTotal + ' 份已兑完</span><button class="btn sm" type="button" disabled>停止兑换</button>';
-        } else if (!S.me.materialEligible) {
-          const rk = S.me.materialRank || 0;
-          ctl = priceTag + '<span class="hold">前 ' + matTop + ' 名可兑 · 你' + (rk ? '第 ' + rk + ' 名' : '还没上榜') + '</span><button class="btn sm" type="button" disabled>未解锁</button>';
+        } else if (S.me.materialRedeemedToday) {
+          ctl = priceTag + '<span class="hold">今日已兑换</span><button class="btn sm" type="button" disabled>明天 ' + matHour + ':00 刷新</button>';
         } else if (matStock != null && matStock <= 0) {
           ctl = priceTag + '<span class="hold">今日 ' + matDaily + ' 份已兑完</span><button class="btn sm" type="button" disabled>明天 ' + matHour + ':00 刷新</button>';
         } else {
@@ -638,8 +715,8 @@ footer a{color:var(--mint);text-decoration:underline;}
       const extra = [];
       if (it.id === 'material') {
         if (matStock != null) extra.push('今日剩余 ' + matStock + ' / ' + matDaily + '（每天 ' + matHour + ':00 刷新）');
-        if (matRedeemedAll != null) extra.push('全服已兑 ' + matRedeemedAll + ' / ' + matTotal);
-        extra.push('每人限兑 1 次 · 仅排行榜前 ' + matTop + ' 名');
+        extra.push('每人每天限兑 ' + matPerUser + ' 份');
+        if (S.me && S.me.materialRedeemedToday) extra.push('今天已兑换');
         if (S.me && (S.me.materials || 0) > 0) extra.push('背包里已有 ' + S.me.materials + ' 份');
       }
       if (hold > 0) extra.push(it.id === 'scorch' ? '持有 1 / 1（本周期限兑 1 次）' : it.id === 'ar26710' ? '持有 1 / 1（进入下一局时自动消耗）' : '持有 ' + hold + ' / ' + r.maxInventory + '（先用了再买）');
@@ -681,7 +758,7 @@ footer a{color:var(--mint);text-decoration:underline;}
     }).join('');
   }
 
-  function renderAll() { renderAuth(); renderLeaderboard(); renderShop(); renderMaterialPublic(); renderRewards(); }
+  function renderAll() { renderAuth(); renderLeaderboard(); renderBossKills(); renderShop(); renderMaterialPublic(); renderMaterialShop(); renderRewards(); }
 
   // 奖励码只在每月 16 日（北京时间）当天显示：每分钟向服务器问一次「今天还是不是 16 号」，
   // 跨过零点（16 号 → 17 号 / 15 号 → 16 号）就重刷整页
@@ -727,7 +804,7 @@ footer a{color:var(--mint);text-decoration:underline;}
       if (e.status === 401) {
         S.me = null; $('authCard').hidden = false; $('meCard').hidden = true;
         setStatus('登录已失效，请重新登录', 'err');
-        renderAuth();
+        renderAll();
         await loadPublicOnly(true);
       } else if (e.offline) {
         setStatus(e.message, 'err');
@@ -744,10 +821,13 @@ footer a{color:var(--mint);text-decoration:underline;}
     try {
       const ping = await call('/api/ping');
       S.rules = ping.rules || S.rules;
+      if (ping.rules && ping.rules.materialShop) S.materialShop = ping.rules.materialShop;
       S.clock = ping.now || Date.now(); S.loadClockAt = Date.now();
       publicLoaded = true;
       renderShop();
       renderMaterialPublic();
+      renderMaterialShop();
+      renderBossKills();
     } catch (e) { if (!silent) setStatus(e.message, 'err'); }
   }
 
@@ -757,7 +837,9 @@ footer a{color:var(--mint);text-decoration:underline;}
     try {
       const before = S.meHasReward;
       const r = await call(path, payload);
-      S.token = r.token; S.me = r.me; S.rules = r.rules || S.rules; saveLocal();
+      S.token = r.token; S.me = r.me; S.rules = r.rules || S.rules;
+      if (S.rules && S.rules.materialShop) S.materialShop = S.rules.materialShop;
+      saveLocal();
       $('loginPass').value = ''; $('regPass').value = '';
       toast('欢迎，' + r.me.name);
       publicLoaded = true;
@@ -792,7 +874,23 @@ footer a{color:var(--mint);text-decoration:underline;}
     S.token = ''; S.me = null; saveLocal();
     S.mineRewards = [];
     if (t) { try { await fetch(API + '/api/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + t } }); } catch (e) {} }
-    toast('已退出登录'); renderAuth();
+    toast('已退出登录'); renderAll();
+  });
+
+  // 物料商店兑换（事件委托）
+  $('matShopBody').addEventListener('click', async (e) => {
+    const t = e.target.closest('button[data-buy-material-shop]');
+    if (!t) return;
+    if (!S.me) { toast('先登录才能兑换', true); return; }
+    t.disabled = true;
+    try {
+      const r = await call('/api/material-shop/buy', { item: t.dataset.buyMaterialShop });
+      S.me = r.me || S.me;
+      if (r.materialShop) S.materialShop = r.materialShop;
+      saveLocal();
+      toast(r.msg || '兑换成功');
+      renderAuth(); renderMaterialShop();
+    } catch (err) { toast(err.message, true); t.disabled = false; }
   });
 
   // 道具购买 / 使用（事件委托，因为列表会重绘）
@@ -804,7 +902,7 @@ footer a{color:var(--mint);text-decoration:underline;}
       t.disabled = true;
       try {
         const r = await call('/api/buy', { item: t.dataset.buy });
-        S.me = r.me; saveLocal(); toast(r.msg || '买好了'); renderAuth(); renderShop(); renderMaterialPublic();
+        S.me = r.me; saveLocal(); toast(r.msg || '买好了'); renderAuth(); renderShop(); renderMaterialPublic(); renderMaterialShop();
       } catch (err) { toast(err.message, true); t.disabled = false; }
       return;
     }
@@ -842,17 +940,26 @@ footer a{color:var(--mint);text-decoration:underline;}
     } else toast('长按上面的码复制');
   });
 
-  // 每秒走一次的本地时钟：冷却倒计时
+  // 每秒走一次的本地时钟：冷却倒计时（未登录时也推进，供物料商店按服务器时间判断开放）
   setInterval(() => {
-    if (!S.me) return;
     S.clock += 1000;
+    if (!S.me) return;
     renderShop();
-    // 排行榜上的护盾倒计时每秒走一格（没人带盾时不重画）
-    if (S.lb.some((r) => r.shielded)) renderLeaderboard();
   }, 1000);
+  // 物料商店开放状态每 10 秒检查一次（跨过每月 1 日 16:00 时自动刷新按钮）
+  let materialRefreshAt = 0;
+  setInterval(() => {
+    renderMaterialShop();
+    // 跨过每天 12:00（北京时间）时自动刷新：更新【物料】当天库存与“今天是否已兑换”
+    const mat = S.material || (S.rules && S.rules.material);
+    if (mat && mat.nextRefreshAt && S.clock >= mat.nextRefreshAt && materialRefreshAt !== mat.nextRefreshAt) {
+      materialRefreshAt = mat.nextRefreshAt;
+      if (!S.token) publicLoaded = false;
+      refreshAll(true);
+    }
+  }, 10000);
 
   // ---------- 启动 ----------
-  document.querySelectorAll('a[data-back]').forEach((a) => { a.href = withApi('index.html'); });
   loadLocal();
   renderAll();
   (async () => {
