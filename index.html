@@ -2055,7 +2055,7 @@ h1{
       score = Math.max(0, score - lose);
       scoreFrac = 0;
     } else if (!(opts && opts.noBonus)) {
-      score += REVIVE2_BONUS;
+      score += Math.floor(REVIVE2_BONUS * danceScoreMult() + 1e-9);
     }
     shownScore = -1;
     // 把压在玩家身上的终末推到 240px 之外，别复活瞬间又被贴脸
@@ -2669,7 +2669,7 @@ h1{
     bossRamUsed = false;
     pendingBig = false;
     // 击杀奖励固定 +5000 分（不乘平台/时间倍率；仍算一次得分事件，给 0.2 秒）
-    score += BOSS_KILL_SCORE;
+    score += Math.floor(BOSS_KILL_SCORE * danceScoreMult() + 1e-9);
     deadline += SCORE_TIME * 1000;
     timeEarned += SCORE_TIME;
     shownScore = -1;
@@ -2946,6 +2946,8 @@ h1{
   })();
   const LB = {
     token: '', me: null, rules: null, serverNow: 0, arActive: false,
+    // 【舞！舞！舞！】本局效果：速度/得分倍率，以及本局是否允许突破上传封顶
+    danceActive: false, danceSpeedMul: 1, danceScoreMul: 1, danceUncapped: false,
     // 上一局还没处理的得分：{ score, at, id }；只能整局上传到排行榜 或 按 1000 分 = 1 枚代币换成代币（每局最多 5 枚，其余作废）
     // 再开下一局时自动作废（start() 里清掉）
     run: null,
@@ -2965,14 +2967,14 @@ h1{
         if (o && typeof o === 'object') {
           this.token = o.token || '';
           this.me = (o.me && typeof o.me === 'object') ? o.me : null;
-          this.run = (o.run && Number(o.run.score) > 0) ? { score: Math.floor(Number(o.run.score)), at: o.run.at || 0, id: o.run.id || '' } : null;
+          this.run = (o.run && Number(o.run.score) > 0) ? { score: Math.floor(Number(o.run.score)), at: o.run.at || 0, id: o.run.id || '', uncapped: o.run.uncapped === true } : null;
           this.ticket = (o.run && o.run.ticket) || null;
           this.ticketAt = (o.run && o.run.ticketAt) || 0;
         }
       } catch (e) {}
     },
     save() {
-      const run = this.run ? { score: this.run.score, at: this.run.at, id: this.run.id, ticket: this.ticket || '', ticketAt: this.ticketAt || 0 } : null;
+      const run = this.run ? { score: this.run.score, at: this.run.at, id: this.run.id, uncapped: this.run.uncapped === true, ticket: this.ticket || '', ticketAt: this.ticketAt || 0 } : null;
       LS.set(LB_KEY, JSON.stringify({ token: this.token, me: this.me, run }));
     },
     headers() {
@@ -3003,15 +3005,24 @@ h1{
       return data;
     },
     // 开局：向服务器领这张本局的开局券（不用登录；断网/没服务器时静默失败，结算时还能补领）
-    // 同样的接口：ensureTicket() 补领时传 false，绝不能顺带消耗【AR-26710】
-    requestTicket(consumeAr) {
+    // 同样的接口：ensureTicket() 补领时传 false/false，绝不能顺带消耗【AR-26710】或【舞！舞！舞！】
+    requestTicket(consumeAr, consumeDance) {
       this.ticket = null; this.ticketAt = 0; this.arActive = false;
-      const p = this.call('/api/runstart', { consumeAr: consumeAr === true }, 'POST').then((r) => {
+      this.danceActive = false; this.danceSpeedMul = 1; this.danceScoreMul = 1; this.danceUncapped = false;
+      const p = this.call('/api/runstart', { consumeAr: consumeAr === true, consumeDance: consumeDance === true }, 'POST').then((r) => {
         if (r && r.ticket) { this.ticket = r.ticket; this.ticketAt = r.at || Date.now(); }
         this.arActive = !!(r && r.arActive);
+        this.danceActive = !!(r && r.danceActive);
+        this.danceSpeedMul = this.danceActive ? (Number(r.danceSpeedMul) || 1) : 1;
+        this.danceScoreMul = this.danceActive ? (Number(r.danceScoreMul) || 1) : 1;
+        this.danceUncapped = !!(this.danceActive && r.danceUncapped);
         if (r && r.me) { this.me = r.me; this.save(); }
         return r;
-      }).catch(() => { this.ticket = null; this.arActive = false; return null; });
+      }).catch(() => {
+        this.ticket = null; this.arActive = false;
+        this.danceActive = false; this.danceSpeedMul = 1; this.danceScoreMul = 1; this.danceUncapped = false;
+        return null;
+      });
       this.ticketPending = p;
       return p;
     },
@@ -3019,7 +3030,7 @@ h1{
     record(score) {
       const v = Math.floor(Number(score) || 0);
       if (v <= 0) { this.run = null; this.save(); return Promise.resolve({ run: null }); }
-      this.run = { score: v, at: Date.now(), id: 'run-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) };
+      this.run = { score: v, at: Date.now(), id: 'run-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10), uncapped: !!(this.danceActive && this.danceUncapped) };
       this.save();
       if (this.token) this.call('/api/me').catch(() => {});
       return Promise.resolve({ run: this.run });
@@ -3084,14 +3095,17 @@ h1{
     const per = (LB.rules && LB.rules.tokenPerPoints) || 1000;
     const maxTokensPerRun = (LB.rules && LB.rules.maxTokensPerRun) || 5;
     const uploadCap = (LB.rules && LB.rules.uploadCap) || 26710;
-    // 每局最多换 5 枚（分数够多也只能换 5 枚）；上传时超过 26710 按 26710 算
+    // 每局最多换 5 枚（分数够多也只能换 5 枚）；普通局上传时超过 26710 按 26710 算；【舞！舞！舞！】那一局可以突破上限
     const maxTokens = Math.min(maxTokensPerRun, Math.floor(run.score / per));
-    const credited = Math.min(run.score, uploadCap);
+    const uncapped = run.uncapped === true;
+    const capNote = uncapped && run.score > uploadCap
+      ? '（【舞！舞！舞！】效果：本局可突破 ' + uploadCap + ' 分上限，按实际得分计入）'
+      : (!uncapped && run.score > uploadCap ? '（本局超过 ' + uploadCap + ' 分按 ' + uploadCap + ' 分算）' : '');
     const logged = !!LB.token;
     resultRun.hidden = false;
     let html = '本局得分 <b>' + run.score + '</b> · 选一种去处（开下一局前有效）';
     if (!logged) {
-      html += '<div class="rr-note" style="margin-top:6px">还没登录：先登录星海榜，再决定上传（封顶 ' + ((LB.rules && LB.rules.uploadCap) || 26710) + ' 分）或换代币（每局最多 ' + ((LB.rules && LB.rules.maxTokensPerRun) || 5) + ' 枚） · <a id="lbLink" role="button">打开星海榜</a></div>';
+      html += '<div class="rr-note" style="margin-top:6px">还没登录：先登录星海榜，再决定上传（' + (uncapped ? '本局可突破 ' + uploadCap + ' 上限' : '封顶 ' + uploadCap + ' 分') + '）或换代币（每局最多 ' + ((LB.rules && LB.rules.maxTokensPerRun) || 5) + ' 枚） · <a id="lbLink" role="button">打开星海榜</a></div>';
       resultRun.innerHTML = html;
       const a = $('lbLink');
       if (a) a.addEventListener('click', () => { location.href = 'leaderboard.html'; });
@@ -3105,7 +3119,7 @@ h1{
       '</div>';
     html += '<div class="rr-note" style="margin-top:6px">' +
       (maxTokens > 0
-        ? '上传：榜分只保留最高的一局，比现在高才替换' + (run.score > uploadCap ? '（本局超过 ' + uploadCap + ' 分按 ' + uploadCap + ' 分算）' : '') + ' · 换代币：' + per + ' 分 = 1 枚，每局最多 ' + maxTokensPerRun + ' 枚（想少换可以，本局最多 ' + maxTokens + ' 枚），剩下的分作废'
+        ? '上传：榜分只保留最高的一局，比现在高才替换' + capNote + ' · 换代币：' + per + ' 分 = 1 枚，每局最多 ' + maxTokensPerRun + ' 枚（想少换可以，本局最多 ' + maxTokens + ' 枚），剩下的分作废'
         : '本局不足 ' + per + ' 分，换不了代币，只能上传到排行榜（只保留最高的一局）') +
       '</div>';
     html += '<div class="rr-msg' + (msgOverride && msgOverride.err ? ' err' : '') + '" id="rrMsg">' + (msgOverride && msgOverride.text ? msgOverride.text : '') + '</div>';
@@ -3148,12 +3162,16 @@ h1{
     if (remaining < TIME_LOW) return 2;
     return 1;
   }
+  // 【舞！舞！舞！】的全局得分倍率（未生效时 ×1）
+  function danceScoreMult() {
+    return LB.danceActive ? (Number(LB.danceScoreMul) || 1) : 1;
+  }
   // 每一次得分都换回时间：不管这一次拿了几分，都 +0.2s
-  // 得分先乘时间倍率和平台倍率：小于 1 的零头攒在 scoreFrac 里，攒满 1 分再进总分
+  // 得分先乘时间倍率、平台倍率和【舞！舞！舞！】得分倍率：小于 1 的零头攒在 scoreFrac 里，攒满 1 分再进总分
   // 返回 { add: 这次实际进总分的整数分, raw: 这次乘完倍率的分值 }
   function gainScore(pts) {
     if (!(pts > 0)) return { add: 0, raw: 0 };
-    const raw = pts * scoreTimeMult() * scorePlatformMult;
+    const raw = pts * scoreTimeMult() * scorePlatformMult * danceScoreMult();
     const before = score;
     scoreFrac = Math.round((scoreFrac + raw) * 1000) / 1000;
     const whole = Math.floor(scoreFrac + 1e-9);
@@ -3400,6 +3418,7 @@ h1{
     if (invLeft > 0) blessLabel = '庇护 · 无敌 ' + invLeft.toFixed(1) + 's';
     if (dblLeft > 0) blessLabel = (blessLabel ? blessLabel + ' · ' : '庇护 · ') + '得分 ×2 ' + dblLeft.toFixed(1) + 's';
     if (arActive) blessLabel = (blessLabel ? blessLabel + ' · ' : '') + 'AR-26710 · 无敌 ' + arLeft.toFixed(1) + 's';
+    if (LB.danceActive) blessLabel = (blessLabel ? blessLabel + ' · ' : '') + '舞！舞！舞！ · 速度×' + LB.danceSpeedMul + ' 得分×' + LB.danceScoreMul;
     if (blessLabel !== shownBless) {
       shownBless = blessLabel;
       blessEl.textContent = blessLabel;
@@ -3461,8 +3480,11 @@ h1{
     bossPhase = 'none'; boss = null; bossFuseLeft = 0; bossRamUsed = false; bossFuseHome = { x: 0, y: 0 };
     if (bossBar) bossBar.classList.remove('on');
     const arSeq = deathSeq;
-    LB.requestTicket(true).then((r) => {
+    LB.requestTicket(true, true).then((r) => {
       if (r && r.arActive && state === 'playing' && deathSeq === arSeq) activateAR();
+      if (r && r.danceActive && state === 'playing' && deathSeq === arSeq) {
+        toast('【舞！舞！舞！】速度×' + LB.danceSpeedMul + ' · 得分×' + LB.danceScoreMul);
+      }
     });
     if (resultRun) { resultRun.hidden = true; resultRun.innerHTML = ''; }
     scorchUsed = false; lastTap = 0;
@@ -3774,7 +3796,9 @@ h1{
   });
 
   // ---------- 更新 ----------
-  function update(dt, t) {
+  // 【舞！舞！舞！】：dt 乘以速度倍率（游戏内世界流速）；realDt 保持真实时间，专用于时停/倒计时冻结
+  function update(dt, t, realDt) {
+    if (realDt == null) realDt = dt;
     if (state === 'playing') {
       updateAR(dt);
       // 【示死祸源：深魇蝗灾】：融合倒计时 / 血条技能 / 激光与接触（冲刺里也会走技能表，但玩家冲刺时无敌）
@@ -3782,7 +3806,7 @@ h1{
       if (state !== 'playing') return;
       // --- 拾取蛋糕卷：时间冻结，进入无敌扫光 ---
       if (rush > 0) {
-        deadline += dt * 1000;                      // 倒计时原地不动
+        deadline += realDt * 1000;                      // 倒计时原地不动（真实时间，不受速度倍率影响）
         remaining = Math.max(0, (deadline - performance.now()) / 1000);
         // 焦土作战的冲刺：时停与燃烧照常走表（只有蛋糕卷那次扫光才冻结它们）
         if (rushMode === 'scorch') {
@@ -3921,7 +3945,7 @@ h1{
       tryFuse();
       // 时停：全场时间暂停——倒计时不动、普通终末冻结、大型终末照常追
       if (stopLeft > 0) {
-        deadline += dt * 1000;
+        deadline += realDt * 1000;
         stopLeft = Math.max(0, stopLeft - dt);
         // 时停期间新出现的小型终末也一并锁定（焦土作战执行完后就不再标记新来的）
         if (!scorchUsed) for (const e of enemies) if (!e.big && e.dying <= 0) e.marked = true;
@@ -4044,7 +4068,9 @@ h1{
     lastTime = now;
     if (!isFinite(dt) || dt < 0) dt = 0;
     dt = Math.min(dt, 0.05);
-    update(dt, now / 1000);
+    // 【舞！舞！舞！】只在本局进行中加速/减速游戏世界；倒计时和时停冻结仍用真实 dt
+    const runSpeedMul = (state === 'playing' && LB.danceActive) ? (Number(LB.danceSpeedMul) || 1) : 1;
+    update(dt * runSpeedMul, now / 1000, dt);
     render(now / 1000);
     requestAnimationFrame(frame);
   }
