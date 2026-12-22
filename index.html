@@ -208,6 +208,37 @@ h1{
   transform-origin:left center;will-change:transform;
 }
 #timebar.low i{background:linear-gradient(90deg,#ffb187,#ff7d6c);}
+/* BOSS【示死祸源：深魇蝗灾】血条：游戏上方居中 */
+#bossBar{
+  position:fixed;z-index:5;left:50%;top:calc(env(safe-area-inset-top) + 92px);
+  transform:translateX(-50%) translateY(-6px);
+  width:min(64vw,380px);
+  opacity:0;visibility:hidden;transition:opacity .35s ease, transform .35s ease, visibility .35s;
+  pointer-events:none;text-align:center;
+}
+#bossBar.on{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);}
+#bossBar .boss-name{
+  font-family:var(--serif);font-size:12.5px;letter-spacing:.1em;
+  color:#e9d0ff;text-shadow:0 0 18px rgba(170,96,255,.65);
+  margin-bottom:4px;white-space:nowrap;
+}
+#bossBar .boss-track{
+  position:relative;height:12px;border-radius:999px;overflow:hidden;
+  border:1px solid rgba(206,172,255,.55);
+  background:rgba(20,10,34,.72);
+  box-shadow:0 0 22px rgba(150,80,255,.28), inset 0 0 8px rgba(0,0,0,.55);
+}
+#bossBar .boss-track i{
+  display:block;height:100%;width:100%;border-radius:999px;
+  background:linear-gradient(90deg,#7d3bd6,#c78bff 58%,#f0dcff);
+  transform-origin:left center;will-change:transform;
+  transition:width .18s ease;
+}
+#bossBar .boss-pct{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:9.5px;letter-spacing:.06em;color:#fff;
+  text-shadow:0 0 8px rgba(40,10,80,.9);font-variant-numeric:tabular-nums;
+}
 #combo{
   position:fixed;z-index:4;left:50%;top:calc(env(safe-area-inset-top) + 80px);
   transform:translateX(-50%) translateY(-6px);
@@ -612,6 +643,10 @@ h1{
     </div>
   </header>
   <div id="timebar" aria-hidden="true"><i id="timeFill"></i></div>
+  <div id="bossBar" aria-hidden="true">
+    <div class="boss-name">示死祸源：深魇蝗灾</div>
+    <div class="boss-track"><i id="bossFill"></i><span class="boss-pct" id="bossPct">100%</span></div>
+  </div>
   <div id="combo" aria-hidden="true"></div>
   <div id="bless" aria-hidden="true"></div>
 
@@ -734,6 +769,9 @@ h1{
   const hud = $('hud');
   const timebar = $('timebar');
   const timeFill = $('timeFill');
+  const bossBar = $('bossBar');
+  const bossFill = $('bossFill');
+  const bossPct = $('bossPct');
   const scoreVal = $('scoreVal');
   const timeVal = $('timeVal');
   const elapsedVal = $('elapsedVal');
@@ -867,7 +905,32 @@ h1{
   const AR_REVIVE1_LOSS = 0.4;    // 时间结束后首次死亡：100% 复活，扣 40% 当前积分（隐藏效果）
   const AR_REVIVE2_BURN = 10;     // 再次死亡：原地复活 + 10 秒完全燃烧（隐藏效果）
   const AR_REVIVE2_BIG_COUNT = 10; // 同时刷新 10 只大型终末（隐藏效果）
-  const AR_REVIVE2_BIG_LIFE = 20;  // 这 10 只大型终末只存在 20 秒，只能自然消散（隐藏效果）
+  const AR_REVIVE2_BIG_LIFE = 5;   // 这 10 只大型终末登场后 5 秒内融合成 BOSS，不能击杀（隐藏效果）
+  // ---- BOSS【示死祸源：深魇蝗灾】：AR-26710 第二次隐藏复活刷新的 10 只大型终末融合而成 ----
+  const BOSS_NAME = '示死祸源：深魇蝗灾';
+  const BOSS_FUSE_COUNT = 10;           // 登场融合的大型终末数量
+  const BOSS_FUSE_TIME = 5;             // 登场后 5 秒内完成融合
+  const BOSS_R = 46;                    // 紫色 BOSS 的体型
+  const BOSS_HP = 1;                    // 100% 生命值
+  const BOSS_SKILL_INTERVAL = 10;       // 三个技能共享 10 秒冷却，同一时间只用一个
+  const BOSS_LASER_ROUNDS = 3;          // 远程攻击持续 3 轮
+  const BOSS_LASER_WARN = 1;            // 每轮 1 秒预警
+  const BOSS_LASER_BEAM = 1;            // 每轮 1 秒攻击
+  const BOSS_LASER_SPAN = 5;            // 整轮远程攻击 5 秒（3 轮错开 1.5 秒：0-2 / 1.5-3.5 / 3-5）
+  const BOSS_LASER_HALF = 9;            // 紫色激光束的半宽（命中判定）
+  const BOSS_LASER_EXT = 120;           // 激光越过目标点继续延伸的长度
+  const BOSS_BIG_MIN = 1;               // 技能 2：召唤 1~3 个大型终末
+  const BOSS_BIG_MAX = 3;
+  const BOSS_BIG_LIFE = 5;              // 召唤的大型终末存在 5 秒后自行消散
+  const BOSS_BIG_FIREFLY_MIN = 1;       // 消散时生成 1~10 个萤火
+  const BOSS_BIG_FIREFLY_MAX = 10;
+  const BOSS_WHITE_ENERGY = 100;        // 白色小球拾取后回复 100 能量
+  const BOSS_SMALL_MIN = 5;             // 技能 3：召唤 5~10 个小型终末
+  const BOSS_SMALL_MAX = 10;
+  const BOSS_SMALL_HP = 0.01;           // 每击杀一只小型终末，BOSS -1%
+  const BOSS_RAM_HP = 0.05;             // 时停冲刺阶段冲撞一次，BOSS -5%
+  const BOSS_KILL_SCORE = 5000;         // 击杀 BOSS 的得分
+  const BOSS_KILL_TOKENS = 3;           // 击杀 BOSS 的代币
   const LS = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -931,6 +994,12 @@ h1{
   let arRun = false, arActive = false, arLeft = 0, arTick = 0, arGain = 0;
   let arSweep = 0, arSweepTime = 0, arSweepFrom = { x: 0, y: 0 };
   let arRevive1Used = false, arRevive2Used = false;
+  // 【示死祸源：深魇蝗灾】：none 未出现 · fusing 10 只大型终末正在融合 · active 已融合成 BOSS
+  let bossPhase = 'none';
+  let boss = null;                       // { x, y, t, hp, skillCd, laser, hitFlash, skillFlash }
+  let bossFuseLeft = 0;                  // 融合倒计时（秒）
+  let bossFuseHome = { x: 0, y: 0 };      // 融合汇聚点（屏幕上方）
+  let bossRamUsed = false;               // 本次时停冲刺是否已经冲撞过 BOSS
   let lastTime = 0;
 
   const player = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, trail: [] };
@@ -960,7 +1029,9 @@ h1{
     emberCore: makeGlow(255, 34, 30),
     white: makeGlow(255, 255, 255),
     whiteCore: makeGlow(238, 250, 255),
-    material: makeGlow(255, 214, 120)
+    material: makeGlow(255, 214, 120),
+    purple: makeGlow(170, 96, 255),
+    purpleCore: makeGlow(232, 200, 255)
   };
 
   // ---------- 音效（WebAudio 合成，无外部文件） ----------
@@ -1239,12 +1310,14 @@ h1{
     });
   }
   // 橡木蛋糕卷：流萤最喜欢的点心，偶尔飘过，能补充大量燃烧能量
-  function spawnCake() {
+  // atBottom=true：BOSS 技能 3 在屏幕下方生成
+  function spawnCake(atBottom) {
     const x = rand(60, Math.max(61, w - 60));
-    const y = rand(140, Math.max(141, h * 0.72));
+    const y = atBottom ? Math.max(120, h - 86) : rand(140, Math.max(141, h * 0.72));
     fireflies.push({
       x, y,
-      vx: rand(-9, 9), vy: rand(-7, 7),
+      vx: atBottom ? rand(-5, 5) : rand(-9, 9),
+      vy: atBottom ? rand(-3, 3) : rand(-7, 7),
       phase: rand(0, TAU), pulse: rand(1.4, 2.2),
       r: 7.5,
       alpha: 1,
@@ -1264,6 +1337,19 @@ h1{
       alpha: 1,
       type: 'white',
       collectible: true, age: 0, life: 8.5, fade: 0
+    });
+  }
+  // BOSS 技能 2 掉落的白色小球：拾取后回复 100 能量（不给无敌 / 翻倍）
+  function spawnEnergyOrb(x, y) {
+    fireflies.push({
+      x: clamp(x, 40, Math.max(41, w - 40)),
+      y: clamp(y, 100, Math.max(101, h - 80)),
+      vx: rand(-10, 10), vy: rand(-8, 8), still: false,
+      energyOnly: true,
+      phase: rand(0, TAU), pulse: rand(1.8, 2.8),
+      r: 6.4, alpha: 1,
+      type: 'white',
+      collectible: true, age: 0, life: 9, fade: 0
     });
   }
   // 【物料】金色光团：服务器判定命中才生成，出现 5 秒后消失；拾取后进背包
@@ -1587,7 +1673,7 @@ h1{
   // 大型终末消散：撒 3~5 枚萤火，50% 概率在原地留一颗白色光团
   // 分数大于 4000 时，消散后还会分裂出 1~2 只小型终末
   function dispelBig(e) {
-    if (score > BIG_SPLIT_SCORE) {
+    if (score > BIG_SPLIT_SCORE && !bossBusy()) {
       const splitCount = Math.floor(rand(BIG_SPLIT_MIN, BIG_SPLIT_MAX + 1));
       let spawned = 0;
       for (let i = 0; i < splitCount; i++) {
@@ -1639,7 +1725,9 @@ h1{
   // 3 只普通终末靠得很近 → 在融合位置（三者平均坐标）生成一只大型终末
   function tryFuse() {
     if (runTime < BIG_EARLIEST) return;   // 开局太早不融合，别一上来就堵死
-    const normals = enemies.filter((e) => !e.big && e.dying <= 0 && e.age >= e.born);
+    if (bossBusy()) return;               // BOSS 出现期间不自然融合
+    // noFuse：BOSS 技能 3 召唤的小型终末不会融合
+    const normals = enemies.filter((e) => !e.big && !e.noFuse && e.dying <= 0 && e.age >= e.born);
     if (normals.length < FUSE_COUNT) return;
     // 找一小簇：以某只为圆心，FUSE_RANGE 内凑够 3 只
     for (const center of normals) {
@@ -1697,9 +1785,21 @@ h1{
       }
       if (e.age < e.born) continue;   // 显形期不动，也不致命
 
+      // BOSS 融合：AR 结束后登场的 10 只大型终末，5 秒内向屏幕上方汇聚
+      if (e.bossFuse) {
+        const tf = clamp((e.age - e.born) / Math.max(0.15, BOSS_FUSE_TIME - e.born), 0, 1);
+        const kf = tf * tf * (3 - 2 * tf);
+        e.x = e.sx + (bossFuseHome.x - e.sx) * kf;
+        e.y = e.sy + (bossFuseHome.y - e.sy) * kf;
+        e.vx = 0;
+        e.vy = 0;
+        continue;
+      }
+
       // 大型终末 5 秒后自行消散（消散时撒萤火和白色光团）
       if (e.big && e.age - e.born >= e.life) {
-        if (!e.arSpecial) dispelBig(e);   // AR-26710 刷新的无敌大型终末只自然消散，不掉落也不分裂
+        if (e.bossBig) dispelBossBig(e);                // BOSS 技能 2 召唤的大型终末：掉萤火 + 能量白色小球
+        else if (!e.arSpecial) dispelBig(e);             // AR-26710 刷新的无敌大型终末只自然消散，不掉落也不分裂
         enemies.splice(i, 1);
         continue;
       }
@@ -1727,10 +1827,10 @@ h1{
       let wantX = player.x, wantY = player.y;
       let seekingMate = false;
       const dToPlayer = Math.hypot(player.x - e.x, player.y - e.y);
-      if (!e.big && runTime >= BIG_EARLIEST && dToPlayer > SMALL_SEEK_PLAYER_RANGE) {
+      if (!e.big && !e.noFuse && runTime >= BIG_EARLIEST && dToPlayer > SMALL_SEEK_PLAYER_RANGE) {
         let cx = 0, cy = 0, count = 0;
         for (const o of enemies) {
-          if (o.big || o.dying > 0 || o.age < o.born) continue;
+          if (o.big || o.dying > 0 || o.age < o.born || o.noFuse) continue;
           cx += o.x;
           cy += o.y;
           count += 1;
@@ -1792,15 +1892,15 @@ h1{
       const flick = born ? (0.4 + 0.6 * Math.abs(Math.sin(t * 18))) : 1;
       const gr = e.r * (born ? 3.4 : 4.0) * (0.9 + 0.18 * pulse);
 
-      // 外圈血红光晕
+      // 外圈光晕：融合中的大型终末用紫色
       ctx.globalAlpha = (born ? 0.34 : 0.62) * warm * flick;
-      ctx.drawImage(GLOW.ember, e.x - gr, e.y - gr, gr * 2, gr * 2);
+      ctx.drawImage(e.bossFuse ? GLOW.purple : GLOW.ember, e.x - gr, e.y - gr, gr * 2, gr * 2);
 
       // 核心
       ctx.globalAlpha = (born ? 0.5 : 1) * warm;
-      ctx.drawImage(GLOW.emberCore, e.x - e.r * 1.5, e.y - e.r * 1.5, e.r * 3, e.r * 3);
+      ctx.drawImage(e.bossFuse ? GLOW.purpleCore : GLOW.emberCore, e.x - e.r * 1.5, e.y - e.r * 1.5, e.r * 3, e.r * 3);
       ctx.globalAlpha = (born ? 0.6 : 1) * warm;
-      ctx.fillStyle = '#ff453d';
+      ctx.fillStyle = e.bossFuse ? '#a45cff' : '#ff453d';
       ctx.beginPath();
       ctx.arc(e.x, e.y, e.r * (0.62 + 0.08 * pulse), 0, TAU);
       ctx.fill();
@@ -1888,7 +1988,7 @@ h1{
   function killEnemy(i, force) {
     const e = enemies[i];
     if (!e || e.dying > 0) return;
-    if (e.arSpecial) return;   // AR-26710 刷新的 10 只大型终末：只能等 20 秒自然消散
+    if (e.arSpecial) return;   // AR-26710 刷新的 10 只大型终末：不能击杀，只等 5 秒融合成 BOSS
     if (e.big && BIG_INVULN && !force) {
       // 大型终末无敌：烧不掉，只弹开一点提示
       toast('大型终末 · 烧不掉，快躲开');
@@ -1898,7 +1998,13 @@ h1{
     e.dying = 0.45;
     kills += 1;
     // 被强制击败（蛋糕卷无敌扫光）的大型终末也照常消散、掉落
-    if (e.big) dispelBig(e);
+    if (e.big) {
+      if (e.bossBig) dispelBossBig(e);
+      else dispelBig(e);
+    }
+    // 【示死祸源：深魇蝗灾】：每击杀一只小型终末，BOSS -1%（只能靠这个和时停冲刺冲撞击杀）
+    const hadBoss = bossBusy();
+    if (!e.big && bossPhase === 'active') damageBoss(BOSS_SMALL_HP);
 
     // 击碎后夺回 0.1 ~ 1 秒游戏时间
     const bonus = rand(BONUS_MIN, BONUS_MAX);
@@ -1912,8 +2018,8 @@ h1{
       burnBonusPend = 0;
     }
 
-    // 击杀小型终末有 10% 概率生成一只大型终末（大型终末本身不算）
-    if (!e.big && Math.random() < KILL_SPAWN_BIG_CHANCE) pendingBig = true;
+    // 击杀小型终末有 10% 概率生成一只大型终末（大型终末本身不算；BOSS 期间不自然生成）
+    if (!e.big && !hadBoss && Math.random() < KILL_SPAWN_BIG_CHANCE) pendingBig = true;
 
     for (let k = 0; k < 16; k++) {
       const a = rand(0, TAU), sp = rand(50, 190);
@@ -1964,6 +2070,19 @@ h1{
         e.y = player.y + Math.sin(a) * minD;
       }
     }
+    // 复活后别贴在 BOSS 身上无限连死：把玩家推到 BOSS 下方安全距离
+    if (bossPhase === 'active' && boss) {
+      const bdx = player.x - boss.x, bdy = player.y - boss.y;
+      const bd = Math.hypot(bdx, bdy) || 1;
+      const minB = BOSS_R + 120;
+      if (bd < minB) {
+        const ba = (bdx || bdy) ? Math.atan2(bdy, bdx) : Math.PI / 2;
+        player.x = clamp(boss.x + Math.cos(ba) * minB, 24, Math.max(25, w - 24));
+        player.y = clamp(boss.y + Math.sin(ba) * minB, 100, Math.max(101, h - 90));
+        player.tx = player.x;
+        player.ty = player.y;
+      }
+    }
     // 获得完全燃烧：如果原来没在烧，这次是复活送的火（burnFree，不消耗自己攒的能量，烧完能量还在）
     // 原来就在烧（比如被大型终末撞死时正烧着）就只把燃烧时间延长，不改变那次燃烧的性质
     if (!burning) { burning = true; burnFree = true; }
@@ -1980,7 +2099,7 @@ h1{
     if (state !== 'playing' || died) return;
     if (arInvincible()) return;   // AR-26710 的 120 秒内绝对无敌
     deathCount += 1;
-    // AR-26710 隐藏效果：120 秒结束后首次死亡必复活并扣 40% 当前分；第二次死亡原地复活 + 10 秒燃烧 + 10 只大型终末
+    // AR-26710 隐藏效果：120 秒结束后首次死亡必复活并扣 40% 当前分；第二次死亡原地复活 + 10 秒燃烧 + 10 只大型终末，这 10 只随后 5 秒内融合成 BOSS
     if (arRun) {
       if (deathCount === 1 && !arRevive1Used) {
         arRevive1Used = true;
@@ -2162,6 +2281,7 @@ h1{
     rushFrom = { x: player.x, y: player.y };
     rush = 0.0001;
     rushMode = 'cake';
+    bossRamUsed = false;             // 蛋糕卷扫光不冲撞 BOSS，但每轮冲刺状态重置一次
     app.classList.add('rush');
     hud.classList.add('frozen');
     // 锁定：场上所有终末（包括大型终末）都打上锁定标记，冲刺到它们身上时逐个击杀
@@ -2194,6 +2314,11 @@ h1{
       if (rushMode === 'scorch' && e.big) continue;
       const d = dist2(player.x, player.y, e.x, e.y);
       if (d < bd) { bd = d; best = e; }
+    }
+    // 时停冲刺阶段（焦土作战）可以冲撞 BOSS 一次（每轮冲刺只算一次；命中后不再作为目标）
+    if (rushMode === 'scorch' && bossPhase === 'active' && boss && !bossRamUsed) {
+      const d = dist2(player.x, player.y, boss.x, boss.y);
+      if (d < bd) { bd = d; best = boss; }
     }
     return best;
   }
@@ -2242,7 +2367,7 @@ h1{
   // ---------- AR-26710 ----------
   // 购买后下一局开局自动消耗：120 秒绝对无敌；每 5 秒锁定小型 / 大型终末与光球，
   // 沿直线逐个接触（收光点、击碎终末）。隐藏规则：120 秒内得分最多 4000；
-  // 120 秒结束后第一次死亡必复活并扣 40% 当前分；第二次死亡原地复活 + 10 秒燃烧 + 10 只 20 秒无敌大型终末。
+  // 120 秒结束后第一次死亡必复活并扣 40% 当前分；第二次死亡原地复活 + 10 秒燃烧 + 10 只大型终末，随后融合成 BOSS。
   function arInvincible() { return arActive; }
   function activateAR() {
     if (arActive) return;
@@ -2366,18 +2491,25 @@ h1{
       if (back <= 10 || arSweepTime > RUSH_MAX + 1.4) endARSweep();
     }
   }
-  // 第二次隐藏复活：原地复活 + 10 秒完全燃烧 + 刷新 10 只 20 秒无敌大型终末
+  // 第二次隐藏复活：原地复活 + 10 秒完全燃烧 + 刷新 10 只不可击杀的大型终末
+  // 这 10 只大型终末登场后 5 秒内汇聚融合成紫色 BOSS【示死祸源：深魇蝗灾】
   function spawnARBigs() {
+    if (bossPhase !== 'none' || boss) return;
+    bossPhase = 'fusing';
+    bossFuseLeft = BOSS_FUSE_TIME;
+    bossFuseHome = bossHomePos();
+    bossRamUsed = false;
+    pendingBig = false;
     const n = AR_REVIVE2_BIG_COUNT;
     for (let i = 0; i < n; i++) {
       const ang = (i / n) * TAU + rand(-0.12, 0.12);
       const rad = 130 + (i % 3) * 64 + rand(-18, 18);
-      const x = clamp(player.x + Math.cos(ang) * rad, 50, Math.max(51, w - 50));
-      const y = clamp(player.y + Math.sin(ang) * rad, 100, Math.max(101, h - 60));
-      const a = Math.atan2(player.y - y, player.x - x) + rand(-0.25, 0.25);
+      const sx = clamp(player.x + Math.cos(ang) * rad, 50, Math.max(51, w - 50));
+      const sy = clamp(player.y + Math.sin(ang) * rad, 100, Math.max(101, h - 60));
+      const a = Math.atan2(player.y - sy, player.x - sx) + rand(-0.25, 0.25);
       const sp = enemySpeed() * BIG_SPEED_MUL;
       enemies.push({
-        x, y,
+        x: sx, y: sy, sx, sy,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
         sp, baseSp: sp,
@@ -2389,12 +2521,418 @@ h1{
         life: AR_REVIVE2_BIG_LIFE,
         charge: 0,
         dying: 0,
-        arSpecial: true
+        arSpecial: true,
+        bossFuse: true
       });
     }
     if (floats.length < 24) {
       floats.push({ x: player.x, y: player.y - 46, age: 0, life: 1.6, text: 'AR-26710 · 终末刷新', color: '#ffd6b0' });
     }
+    showReviveBanner('终末融合', '5 秒后【' + BOSS_NAME + '】降临');
+    toast('10 只大型终末正在融合……');
+    updateBossHud();
+  }
+
+  // ---------- BOSS【示死祸源：深魇蝗灾】 ----------
+  // AR-26710 第二次隐藏复活：10 只大型终末登场，5 秒内融合成紫色 BOSS，只在屏幕上方活动。
+  // 三个技能共享 10 秒冷却（同一时间只用一个），每 10 秒随机释放一个：
+  //   1. 3 轮紫色激光（每轮 1 秒预警 + 1 秒攻击，共 5 秒；完全燃烧可抵挡）
+  //   2. 召唤 1~3 只大型终末（5 秒后自行消散，掉 1~10 个萤火 + 一个回复 100 能量的白色小球）
+  //   3. 召唤 5~10 只不会融合的小型终末，同时在屏幕下方生成一个橡木蛋糕卷
+  // 血条在游戏上方；每击杀一只小型终末 -1%，时停冲刺冲撞一次 -5%；只能靠这两种方式击杀。
+  // 击杀：+5000 分、+3 代币（登录后上报服务器），并在排行榜生成「xxx 击杀【boss】」播报。
+  // BOSS 出现期间（含 5 秒融合）不会自然生成其他小型 / 大型终末。
+  function bossBusy() { return bossPhase !== 'none'; }
+  function bossHomePos() {
+    return { x: w / 2, y: clamp(h * 0.17, 128, 210) };
+  }
+  function updateBossHud() {
+    if (!bossBar || !bossFill || !bossPct) return;
+    const active = bossPhase === 'active' && !!boss;
+    bossBar.classList.toggle('on', active);
+    if (!active) return;
+    const pct = Math.max(0, Math.min(100, boss.hp * 100));
+    bossFill.style.width = pct.toFixed(1) + '%';
+    bossPct.textContent = Math.ceil(pct) + '%';
+  }
+  function spawnBossBig() {
+    if (enemies.length >= ENEMY_MAX) return false;
+    const ang = rand(0, TAU), d = rand(150, 250);
+    const x = clamp(player.x + Math.cos(ang) * d, 40, Math.max(41, w - 40));
+    const y = clamp(player.y + Math.sin(ang) * d, 120, Math.max(121, h - 80));
+    const a = Math.atan2(player.y - y, player.x - x) + rand(-0.28, 0.28);
+    const sp = enemySpeed() * BIG_SPEED_MUL;
+    enemies.push({
+      x, y,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      sp, baseSp: sp,
+      r: BIG_R,
+      phase: rand(0, TAU),
+      age: 0,
+      born: 0.7,
+      big: true,
+      life: BOSS_BIG_LIFE - 0.7,   // 从召唤到消散一共 5 秒（含 0.7 秒显形）
+      charge: 0,
+      dying: 0,
+      bossBig: true
+    });
+    return true;
+  }
+  function spawnBossSmall() {
+    const ang = rand(0, TAU), d = rand(150, 300);
+    const x = clamp(player.x + Math.cos(ang) * d, 30, Math.max(31, w - 30));
+    const y = clamp(player.y + Math.sin(ang) * d, 110, Math.max(111, h - 90));
+    if (spawnSmallAt(x, y, ENEMY_BORN)) {
+      const e = enemies[enemies.length - 1];
+      e.noFuse = true;      // 技能 3 召唤的小型终末不会融合
+      e.bossMinion = true;
+    }
+  }
+  // BOSS 技能 2 的大型终末自然消散：掉 1~10 个萤火 + 一个回复 100 能量的白色小球
+  function dispelBossBig(e) {
+    const n = Math.floor(rand(BOSS_BIG_FIREFLY_MIN, BOSS_BIG_FIREFLY_MAX + 1));
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU), d = rand(8, 78);
+      fireflies.push({
+        x: clamp(e.x + Math.cos(a) * d, 30, Math.max(31, w - 30)),
+        y: clamp(e.y + Math.sin(a) * d, 100, Math.max(101, h - 80)),
+        vx: rand(-24, 24), vy: rand(-20, 20),
+        phase: rand(0, TAU), pulse: rand(2.0, 3.4),
+        r: 4.2, alpha: 0.95,
+        type: 'mint',
+        collectible: true, age: 0, life: 6.4, fade: 0
+      });
+    }
+    spawnEnergyOrb(e.x, e.y);
+    for (let k = 0; k < 22; k++) {
+      const a = rand(0, TAU), sp2 = rand(50, 190);
+      sparks.push({
+        x: e.x, y: e.y, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2,
+        age: 0, life: rand(0.35, 0.8), r: rand(1.2, 3.2), gold: true
+      });
+    }
+    if (sparks.length > 260) sparks.splice(0, sparks.length - 260);
+    floats.push({ x: e.x, y: e.y, age: 0, life: 1.3, text: '终末消散 · 能量 +100', color: '#e5d0ff' });
+    if (floats.length > 24) floats.shift();
+  }
+  function bossUseSkill(kind) {
+    if (bossPhase !== 'active' || !boss) return;
+    if (!kind) kind = Math.floor(Math.random() * 3) + 1;
+    boss.skillFlash = 0.7;
+    if (kind === 1) {
+      if (boss.laser) return;
+      boss.laser = { t: 0, rounds: [] };
+      for (let i = 0; i < BOSS_LASER_ROUNDS; i++) boss.laser.rounds.push({ ready: false });
+      toast('【' + BOSS_NAME + '】紫色激光 · 3 轮');
+      Sound.dead();
+    } else if (kind === 2) {
+      const n = Math.floor(rand(BOSS_BIG_MIN, BOSS_BIG_MAX + 1));
+      for (let i = 0; i < n; i++) spawnBossBig();
+      toast('【' + BOSS_NAME + '】召唤 ' + n + ' 只大型终末（5 秒后消散）');
+      Sound.denied();
+    } else {
+      const n = Math.floor(rand(BOSS_SMALL_MIN, BOSS_SMALL_MAX + 1));
+      for (let i = 0; i < n; i++) spawnBossSmall();
+      spawnCake(true);
+      toast('【' + BOSS_NAME + '】召唤 ' + n + ' 只小型终末 · 下方生成橡木蛋糕卷');
+      Sound.denied();
+    }
+  }
+  function damageBoss(frac) {
+    if (!boss || bossPhase !== 'active') return;
+    const before = boss.hp;
+    boss.hp = Math.max(0, boss.hp - frac);
+    boss.hitFlash = 0.22;
+    // 1% / 5% 是浮点数：连续扣血到最后会剩下 1e-17 量级，不补这个容差会多杀一两只小怪才死
+    if (boss.hp <= 1e-9) {
+      boss.hp = 0;
+      killBoss();
+      return;
+    }
+    if (before !== boss.hp) {
+      floats.push({
+        x: boss.x + rand(-26, 26), y: boss.y - BOSS_R - 6,
+        age: 0, life: 0.7,
+        text: frac >= BOSS_RAM_HP ? '-5%' : '-1%',
+        color: '#e5c8ff'
+      });
+      if (floats.length > 24) floats.shift();
+    }
+    updateBossHud();
+  }
+  function killBoss() {
+    if (bossPhase !== 'active' || !boss) return;
+    const b = boss;
+    boss = null;
+    bossPhase = 'none';
+    bossFuseLeft = 0;
+    bossRamUsed = false;
+    pendingBig = false;
+    // 击杀奖励固定 +5000 分（不乘平台/时间倍率；仍算一次得分事件，给 0.2 秒）
+    score += BOSS_KILL_SCORE;
+    deadline += SCORE_TIME * 1000;
+    timeEarned += SCORE_TIME;
+    shownScore = -1;
+    lastScoreMilestone = Math.max(lastScoreMilestone, Math.floor(score / BIG_PER_SCORE));
+    for (let k = 0; k < 70; k++) {
+      const a = rand(0, TAU), sp2 = rand(80, 420);
+      sparks.push({
+        x: b.x, y: b.y, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2,
+        age: 0, life: rand(0.5, 1.3), r: rand(1.6, 4.4), gold: true
+      });
+    }
+    if (sparks.length > 260) sparks.splice(0, sparks.length - 260);
+    floats.push({
+      x: b.x, y: b.y, age: 0, life: 2.3,
+      text: '击杀【' + BOSS_NAME + '】 +' + BOSS_KILL_SCORE,
+      color: '#ecd4ff', big: true
+    });
+    if (floats.length > 24) floats.shift();
+    toast('击杀【' + BOSS_NAME + '】 · +' + BOSS_KILL_SCORE + ' 分 · +' + BOSS_KILL_TOKENS + ' 代币');
+    Sound.burn();
+    Sound.kill();
+    updateBossHud();
+    reportBossKill();
+  }
+  function reportBossKill() {
+    if (!LB.token) {
+      toast('登录星海榜后，击杀的 ' + BOSS_KILL_TOKENS + ' 枚代币和排行榜击杀播报才会入账');
+      return;
+    }
+    if (!LB.ticket) {
+      toast('本局开局券缺失，击杀代币与排行榜播报未能上报');
+      return;
+    }
+    LB.call('/api/boss/kill', { ticket: LB.ticket }, 'POST').then((r) => {
+      if (r && r.me) LB.me = r.me;
+      if (r && r.msg) toast(r.msg);
+    }).catch((e) => {
+      toast(e && e.message ? e.message : '击杀记录上报失败');
+    });
+  }
+  function updateBoss(dt) {
+    if (bossPhase === 'fusing') {
+      bossFuseLeft = Math.max(0, bossFuseLeft - dt);
+      if (bossFuseLeft <= 0) {
+        // 融合完成：移除 10 只大型终末，生成紫色 BOSS
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          if (enemies[i].bossFuse) enemies.splice(i, 1);
+        }
+        bossPhase = 'active';
+        boss = {
+          x: bossFuseHome.x, y: bossFuseHome.y, t: 0,
+          hp: BOSS_HP, skillCd: BOSS_SKILL_INTERVAL,
+          laser: null, hitFlash: 0, skillFlash: 0
+        };
+        bossRamUsed = false;
+        floats.push({
+          x: boss.x, y: boss.y, age: 0, life: 1.9,
+          text: '【' + BOSS_NAME + '】降临', color: '#e9d2ff', big: true
+        });
+        if (floats.length > 24) floats.shift();
+        showReviveBanner('【' + BOSS_NAME + '】', '游戏上方血条 · 小型终末 -1% · 时停冲刺冲撞 -5%');
+        toast('【' + BOSS_NAME + '】降临');
+        Sound.dead();
+        updateBossHud();
+      }
+      return;
+    }
+    if (bossPhase !== 'active' || !boss) return;
+    const b = boss;
+    b.t += dt;
+    // 只会在屏幕上方活动：横向缓慢扫描 + 小幅上下浮动
+    const home = bossHomePos();
+    b.x = clamp(home.x + Math.sin(b.t * 0.55) * Math.min(w * 0.3, 240), BOSS_R + 18, Math.max(BOSS_R + 19, w - BOSS_R - 18));
+    b.y = clamp(home.y + Math.sin(b.t * 0.9 + 1.3) * 14, 108, Math.max(109, h * 0.3));
+    if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
+    if (b.skillFlash > 0) b.skillFlash = Math.max(0, b.skillFlash - dt);
+
+    // 三个技能共享 10 秒冷却：同一时间只放一个
+    b.skillCd -= dt;
+    if (b.skillCd <= 0) {
+      b.skillCd = BOSS_SKILL_INTERVAL;
+      bossUseSkill();
+    }
+
+    // 技能 1：3 轮紫色激光，每轮 1 秒预警 + 1 秒攻击，整段 5 秒
+    if (b.laser) {
+      const L = b.laser;
+      L.t += dt;
+      for (let r = 0; r < L.rounds.length; r++) {
+        const rd = L.rounds[r];
+        const start = r * 1.5;
+        if (!rd.ready && L.t >= start) {
+          rd.ready = true;
+          rd.ox = b.x;
+          rd.oy = b.y - BOSS_R * 0.2;
+          // 预警开始时锁定玩家当前的位置；1 秒内离开紫色瞄准线即可躲避
+          rd.tx = player.x;
+          rd.ty = player.y;
+          const dx = rd.tx - rd.ox, dy = rd.ty - rd.oy;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len, uy = dy / len;
+          rd.ex = rd.tx + ux * BOSS_LASER_EXT;
+          rd.ey = rd.ty + uy * BOSS_LASER_EXT;
+          rd.blocked = false;
+        }
+        if (!rd.ready) continue;
+        const lt = L.t - start;
+        if (lt < BOSS_LASER_WARN || lt >= BOSS_LASER_WARN + BOSS_LASER_BEAM) continue;
+        const hitR = BOSS_LASER_HALF + 8;
+        if (segDist2(player.x, player.y, rd.ox, rd.oy, rd.ex, rd.ey) > hitR * hitR) continue;
+        if (burning || invLeft > 0 || stopLeft > 0 || rush > 0 || arInvincible()) {
+          // 完全燃烧（或其它无敌状态）抵挡
+          if (!rd.blocked) {
+            rd.blocked = true;
+            if (burning) {
+              floats.push({ x: player.x, y: player.y - 30, age: 0, life: 1.0, text: '完全燃烧 · 抵挡激光', color: '#f0d8ff' });
+              if (floats.length > 24) floats.shift();
+            }
+          }
+        } else {
+          die();
+          if (state !== 'playing') return;
+        }
+      }
+      if (L.t >= BOSS_LASER_SPAN) b.laser = null;
+    }
+
+    // 与 BOSS 接触：和大型终末一样致命（时停 / 无敌 / 冲刺时不算）
+    if (state === 'playing' && rush <= 0 && !arInvincible() && stopLeft <= 0 && invLeft <= 0) {
+      const reach = 20 + BOSS_R;
+      if (dist2(player.x, player.y, b.x, b.y) <= reach * reach) {
+        die();
+        if (state !== 'playing') return;
+      }
+    }
+  }
+  function drawBossLaser() {
+    if (!boss || !boss.laser) return;
+    const L = boss.laser;
+    ctx.save();
+    for (let r = 0; r < L.rounds.length; r++) {
+      const rd = L.rounds[r];
+      if (!rd.ready) continue;
+      const lt = L.t - r * 1.5;
+      if (lt < 0) continue;
+      if (lt < BOSS_LASER_WARN) {
+        // 1 秒预警：紫色虚线 + 落点收缩圈
+        const k = clamp(lt / BOSS_LASER_WARN, 0, 1);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.setLineDash([7, 7]);
+        ctx.strokeStyle = 'rgba(188,124,255,' + (0.34 + 0.46 * k).toFixed(2) + ')';
+        ctx.lineWidth = 1.4 + 1.7 * k;
+        ctx.beginPath();
+        ctx.moveTo(rd.ox, rd.oy);
+        ctx.lineTo(rd.ex, rd.ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.55 + 0.4 * k;
+        ctx.strokeStyle = 'rgba(220,178,255,.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rd.tx, rd.ty, 12 + 22 * k, 0, TAU);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(rd.tx, rd.ty, 3.4, 0, TAU);
+        ctx.stroke();
+      } else if (lt < BOSS_LASER_WARN + BOSS_LASER_BEAM) {
+        // 1 秒紫色激光束
+        const k = clamp((lt - BOSS_LASER_WARN) / BOSS_LASER_BEAM, 0, 1);
+        const fade = 1 - k * 0.25;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.6 * fade;
+        ctx.strokeStyle = 'rgba(150,70,255,.9)';
+        ctx.lineWidth = BOSS_LASER_HALF * 2 + 18;
+        ctx.beginPath();
+        ctx.moveTo(rd.ox, rd.oy);
+        ctx.lineTo(rd.ex, rd.ey);
+        ctx.stroke();
+        ctx.globalAlpha = 0.95 * fade;
+        ctx.strokeStyle = 'rgba(226,190,255,.95)';
+        ctx.lineWidth = BOSS_LASER_HALF * 2;
+        ctx.beginPath();
+        ctx.moveTo(rd.ox, rd.oy);
+        ctx.lineTo(rd.ex, rd.ey);
+        ctx.stroke();
+        ctx.globalAlpha = 0.98;
+        ctx.strokeStyle = 'rgba(255,250,255,.98)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(rd.ox, rd.oy);
+        ctx.lineTo(rd.ex, rd.ey);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function drawBoss(t) {
+    if (!boss || bossPhase !== 'active') return;
+    const b = boss;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.6);
+    const r = BOSS_R + (b.hitFlash > 0 ? 3 : 0);
+    const g = r * 4.8;
+    ctx.save();
+    ctx.globalAlpha = 0.62 + 0.2 * pulse;
+    ctx.drawImage(GLOW.purple, b.x - g / 2, b.y - g / 2, g, g);
+    // 外圈紫色尖刺
+    ctx.globalAlpha = 0.75;
+    ctx.strokeStyle = 'rgba(198,148,255,.86)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 10; i++) {
+      const a = b.t * 0.35 + (i / 10) * TAU;
+      const r1 = r * 0.86, r2 = r * (1.16 + 0.05 * Math.sin(t * 4 + i));
+      ctx.beginPath();
+      ctx.moveTo(b.x + Math.cos(a) * r1, b.y + Math.sin(a) * r1);
+      ctx.lineTo(b.x + Math.cos(a) * r2, b.y + Math.sin(a) * r2);
+      ctx.stroke();
+    }
+    // 紫色本体
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = b.hitFlash > 0 ? '#f1dcff' : '#2b1248';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(204,152,255,.9)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r * 0.94, 0, TAU);
+    ctx.stroke();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = 'rgba(165,95,255,.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r * 0.72, b.t * 0.8, b.t * 0.8 + Math.PI * 1.35);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r * 0.58, -b.t * 0.7, -b.t * 0.7 + Math.PI * 1.1);
+    ctx.stroke();
+    // 发光核心 + 邪眼
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(GLOW.purpleCore, b.x - r * 0.55, b.y - r * 0.55, r * 1.1, r * 1.1);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#f4e6ff';
+    ctx.beginPath();
+    ctx.arc(b.x - r * 0.26, b.y - r * 0.12, r * 0.1, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(b.x + r * 0.26, b.y - r * 0.12, r * 0.1, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(240,220,255,.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y + r * 0.1, r * 0.3, 0.25, Math.PI - 0.25);
+    ctx.stroke();
+    if (b.hitFlash > 0) {
+      ctx.globalAlpha = clamp(b.hitFlash / 0.22, 0, 1) * 0.45;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
   }
   const LB_KEY = 'firefly.lb';   // 星海榜：本地登录态 & 上一局还没处理的得分（上传 / 换代币 二选一）
 
@@ -2406,12 +2944,8 @@ h1{
     if (q) return q.replace(/\/+$/, '');
     return '';
   })();
-  // 页面之间跳转时把 ?api= 带着走（页面放静态托管、接口在别处时不能丢）
-  function withApi(href) {
-    return LB_API ? href + '?api=' + encodeURIComponent(LB_API) : href;
-  }
   const LB = {
-    token: '', me: null, rules: null, serverNow: 0, arActive: false, danceArmed: false,
+    token: '', me: null, rules: null, serverNow: 0, arActive: false,
     // 上一局还没处理的得分：{ score, at, id }；只能整局上传到排行榜 或 按 1000 分 = 1 枚代币换成代币（每局最多 5 枚，其余作废）
     // 再开下一局时自动作废（start() 里清掉）
     run: null,
@@ -2458,14 +2992,7 @@ h1{
       let data = null;
       try { data = await res.json(); } catch (e) {}
       if (!res.ok || !data || data.ok === false) {
-        let msg = data && data.error;
-        if (!msg) {
-          msg = '服务器返回 ' + res.status;
-          if ((res.status === 405 || res.status === 404) && path.indexOf('/api/') === 0) {
-            msg = '服务器返回 ' + res.status + '：这里只是静态页面（例如 GitHub Pages），没有跑 server.js，排行榜接口用不了。请在装了 Node 的电脑上双击「启动排行榜服务器.bat」，再用 http://那台电脑的地址:8787/index.html 打开';
-          }
-        }
-        const err = new Error(msg);
+        const err = new Error((data && data.error) || ('服务器返回 ' + res.status));
         err.status = res.status;
         if (res.status === 401 && path !== '/api/login' && path !== '/api/register') { this.token = ''; this.me = null; this.save(); }
         throw err;
@@ -2478,14 +3005,13 @@ h1{
     // 开局：向服务器领这张本局的开局券（不用登录；断网/没服务器时静默失败，结算时还能补领）
     // 同样的接口：ensureTicket() 补领时传 false，绝不能顺带消耗【AR-26710】
     requestTicket(consumeAr) {
-      this.ticket = null; this.ticketAt = 0; this.arActive = false; this.danceArmed = false;
+      this.ticket = null; this.ticketAt = 0; this.arActive = false;
       const p = this.call('/api/runstart', { consumeAr: consumeAr === true }, 'POST').then((r) => {
         if (r && r.ticket) { this.ticket = r.ticket; this.ticketAt = r.at || Date.now(); }
         this.arActive = !!(r && r.arActive);
-        this.danceArmed = !!(r && r.danceArmed);   // 【舞！舞！舞！】生效中：本局得分自动入账
         if (r && r.me) { this.me = r.me; this.save(); }
         return r;
-      }).catch(() => { this.ticket = null; this.arActive = false; this.danceArmed = false; return null; });
+      }).catch(() => { this.ticket = null; this.arActive = false; return null; });
       this.ticketPending = p;
       return p;
     },
@@ -2527,17 +3053,6 @@ h1{
       this.clearRun();
       return r;
     },
-    // 【舞！舞！舞！】自动入账：用了道具的那一局，结算时由页面自动调 action:'auto'（75% 加得分的 50% / 25% 扣得分的 50%）
-    async settleDance() {
-      if (!this.token) throw new Error('先登录星海榜');
-      if (!this.run) throw new Error('没有待处理的本局得分');
-      await this.ensureTicket();
-      const r = await this.call('/api/run', { action: 'auto', score: this.run.score, runId: this.run.id, ticket: this.ticket || '' });
-      if (r && r.me) this.me = r.me;
-      this.danceArmed = false;
-      this.clearRun();
-      return r;
-    },
     setSession(token, me) {
       this.token = token || '';
       this.me = me || null;
@@ -2573,19 +3088,13 @@ h1{
     const maxTokens = Math.min(maxTokensPerRun, Math.floor(run.score / per));
     const credited = Math.min(run.score, uploadCap);
     const logged = !!LB.token;
-    // 【舞！舞！舞！】生效中：这一局自动入账，不给上传/换代币按钮（服务端也会拒）
-    if (logged && LB.me && LB.me.danceArmed && !(msgOverride && msgOverride.err)) {
-      resultRun.hidden = false;
-      resultRun.innerHTML = '本局得分 <b>' + run.score + '</b> · <b>【舞！舞！舞！】生效中</b>：这一局会自动入账到你的排行榜（75% 概率把得分的 50% 加到榜上，25% 概率改为扣掉得分的 50%），自动入账的局不能再上传/换代币';
-      return;
-    }
     resultRun.hidden = false;
     let html = '本局得分 <b>' + run.score + '</b> · 选一种去处（开下一局前有效）';
     if (!logged) {
       html += '<div class="rr-note" style="margin-top:6px">还没登录：先登录星海榜，再决定上传（封顶 ' + ((LB.rules && LB.rules.uploadCap) || 26710) + ' 分）或换代币（每局最多 ' + ((LB.rules && LB.rules.maxTokensPerRun) || 5) + ' 枚） · <a id="lbLink" role="button">打开星海榜</a></div>';
       resultRun.innerHTML = html;
       const a = $('lbLink');
-      if (a) a.addEventListener('click', () => { location.href = withApi('leaderboard.html'); });
+      if (a) a.addEventListener('click', () => { location.href = 'leaderboard.html'; });
       return;
     }
     html += '<div class="rr-row">' +
@@ -2706,6 +3215,16 @@ h1{
     }
 
     if (f.type === 'white') {
+      // BOSS 技能 2 掉落的白色小球：只回复 100 能量（不给无敌 / 翻倍）
+      if (f.energyOnly) {
+        energy = Math.min(BURN_MAX, energy + BOSS_WHITE_ENERGY);
+        burst(f.x, f.y, true);
+        floats.push({ x: f.x, y: f.y, age: 0, life: 1.2, text: '能量 +' + BOSS_WHITE_ENERGY, color: '#eaf8ff' });
+        if (floats.length > 24) floats.shift();
+        Sound.collect(combo, false);
+        toast('白色小球 · 能量 +' + BOSS_WHITE_ENERGY);
+        return;
+      }
       // 白色光团：得分翻倍；自然生成的那颗还给 10 秒无敌，
       // 大型终末掉的那颗（noShield）不给无敌——伙伴明确要求
       const pts = gainScore(WHITE_SCORE * mult * (dblLeft > 0 ? 2 : 1));
@@ -2751,8 +3270,8 @@ h1{
     });
     if (floats.length > 24) floats.shift();
 
-    // 每接住一枚萤火有 2% 概率生成大型终末
-    if (Math.random() < FIREFLY_SPAWN_BIG_CHANCE) pendingBig = true;
+    // 每接住一枚萤火有 2% 概率生成大型终末（BOSS 出现期间不自然生成）
+    if (!bossBusy() && Math.random() < FIREFLY_SPAWN_BIG_CHANCE) pendingBig = true;
 
     Sound.collect(combo, f.type === 'gold');
   }
@@ -2792,19 +3311,21 @@ h1{
   function scorch() {
     if (state !== 'playing' || stopLeft <= 0 || scorchUsed || rush > 0) return;
     scorchUsed = true;
+    bossRamUsed = false;      // 本次时停冲刺可以冲撞 BOSS 一次（-5%）
     let n = 0;
     for (const e of enemies) {
       if (e.big || e.dying > 0) continue;
       e.marked = true;
       n += 1;
     }
-    if (n <= 0) { toast('焦土作战 · 场上没有可标记的终末'); return; }
+    const canRamBoss = bossPhase === 'active' && !!boss;
+    if (n <= 0 && !canRamBoss) { toast('焦土作战 · 场上没有可标记的终末'); return; }
     rushFrom = { x: player.x, y: player.y };
     rush = 0.0001;
     rushMode = 'scorch';
     app.classList.add('rush');
     hud.classList.add('frozen');
-    toast('焦土作战 · 锁定 ' + n + ' 只终末 · 冲刺击杀 · 绝对无敌');
+    toast('焦土作战 · 锁定 ' + n + ' 只终末' + (canRamBoss ? ' · 可冲撞 BOSS 一次' : '') + ' · 绝对无敌');
   }
   function startBurn() {
     // 时停中：按钮就是【焦土作战】
@@ -2825,8 +3346,8 @@ h1{
     energy = BURN_MAX;
     burnCount += 1;
     burnTotal += 1;
-    // 每累计 3 次完全燃烧，生成一只大型终末
-    if (burnTotal % BIG_EVERY_BURNS === 0) pendingBig = true;
+    // 每累计 3 次完全燃烧，生成一只大型终末（BOSS 出现期间不自然生成）
+    if (!bossBusy() && burnTotal % BIG_EVERY_BURNS === 0) pendingBig = true;
     app.classList.add('burning');
     floats.push({
       x: player.x, y: player.y, age: 0, life: 1.5,
@@ -2904,6 +3425,7 @@ h1{
     burnBtn.classList.toggle('ready', ready || (burning && !burnFree && stopLeft <= 0) || (stopLeft > 0 && !scorchUsed));
     burnBtn.classList.toggle('active', burning || stopLeft > 0);
     burnBtn.setAttribute('aria-label', stopLeft > 0 ? (scorchUsed ? '焦土作战已执行' : '点击发动焦土作战，冲刺击杀所有被标记的终末') : burning && burnFree ? '完全燃烧进行中（蛋糕卷送的燃烧不能发动时停）' : burning ? '完全燃烧进行中，再点一次可发动全场时停' : ready ? '完全燃烧已就绪，点击发动' : '完全燃烧能量 ' + Math.round(energy) + ' / ' + BURN_MAX);
+    updateBossHud();
   }
   function setHud(show) {
     hud.classList.toggle('on', show);
@@ -2935,6 +3457,9 @@ h1{
     // 上一局用过的 AR-26710 不会带到这一局；只有服务器在本次开局券里确认消耗了新道具才会开启
     arRun = false; arActive = false; arLeft = 0; arTick = 0; arGain = 0;
     arSweep = 0; arSweepTime = 0; arRevive1Used = false; arRevive2Used = false;
+    // 【示死祸源：深魇蝗灾】每局重置
+    bossPhase = 'none'; boss = null; bossFuseLeft = 0; bossRamUsed = false; bossFuseHome = { x: 0, y: 0 };
+    if (bossBar) bossBar.classList.remove('on');
     const arSeq = deathSeq;
     LB.requestTicket(true).then((r) => {
       if (r && r.arActive && state === 'playing' && deathSeq === arSeq) activateAR();
@@ -3021,6 +3546,9 @@ h1{
     rush = 0; rushMode = '';
     arActive = false;
     if (arSweep) endARSweep();
+    // 清掉 BOSS 状态（BOSS 没打完就结算，不保留任何东西）
+    bossPhase = 'none'; boss = null; bossFuseLeft = 0; bossRamUsed = false;
+    if (bossBar) bossBar.classList.remove('on');
 
     const prev = parseInt(LS.get(BEST_KEY) || '0', 10) || 0;
     const isBest = score > prev;
@@ -3049,26 +3577,8 @@ h1{
     if (score > 0) {
       LB.record(score);
       // 顺带刷新一下登录状态与规则（拿到 tokenPerPoints），回来再画选项
+      if (LB.token) LB.call('/api/me').catch(() => {}).finally(() => { if (state === 'result') renderResultRun(); });
       renderResultRun();
-      // 【舞！舞！舞！】生效中（服务器说 danceArmed）：这一局自动入账，不用玩家选
-      if (LB.token) {
-        LB.call('/api/me').catch(() => {}).then(async () => {
-          if (state !== 'result' || !LB.run || LB.busy) return;
-          if (LB.me && LB.me.danceArmed) {
-            LB.busy = true;
-            try {
-              const r = await LB.settleDance();
-              LB.busy = false;
-              if (state === 'result') renderResultRun({ text: (r && r.msg) || '【舞！舞！舞！】已自动入账' });
-            } catch (e) {
-              LB.busy = false;
-              if (state === 'result') renderResultRun({ text: (e && e.message) || '【舞！舞！舞！】自动入账失败', err: true });
-            }
-            return;
-          }
-          if (state === 'result') renderResultRun();
-        });
-      }
     } else if (resultRun) {
       resultRun.hidden = true; resultRun.innerHTML = '';
     }
@@ -3121,7 +3631,7 @@ h1{
   burnBtn.addEventListener('click', startBurn);
   lbBtns.forEach((b) => b.addEventListener('click', () => {
     if (state === 'playing') { toast('先打完这一局，再去星海榜'); return; }
-    location.href = withApi('leaderboard.html');
+    location.href = 'leaderboard.html';
   }));
   // 开局前顺手刷新一下登录状态（上一局没处理的得分留在本地，等你在结算页或星海榜页选去处）
   if (LB.token) LB.call('/api/me').catch(() => {});
@@ -3267,6 +3777,9 @@ h1{
   function update(dt, t) {
     if (state === 'playing') {
       updateAR(dt);
+      // 【示死祸源：深魇蝗灾】：融合倒计时 / 血条技能 / 激光与接触（冲刺里也会走技能表，但玩家冲刺时无敌）
+      updateBoss(dt, t);
+      if (state !== 'playing') return;
       // --- 拾取蛋糕卷：时间冻结，进入无敌扫光 ---
       if (rush > 0) {
         deadline += dt * 1000;                      // 倒计时原地不动
@@ -3283,6 +3796,14 @@ h1{
           }
         }
         stepRush(dt);
+        // 时停冲刺（焦土作战）冲撞 BOSS：每次冲刺只造成一次 5% 伤害
+        if (rushMode === 'scorch' && bossPhase === 'active' && boss && !bossRamUsed) {
+          const ramReach = 24 + BOSS_R;
+          if (dist2(player.x, player.y, boss.x, boss.y) <= ramReach * ramReach) {
+            bossRamUsed = true;
+            damageBoss(BOSS_RAM_HP);
+          }
+        }
         // 无敌期间也照常拾取（扫光本身就是一路吃过去）
         for (let i = fireflies.length - 1; i >= 0; i--) {
           const f = fireflies[i];
@@ -3370,25 +3891,33 @@ h1{
       }
 
       // 终末：出现间隔随时间逐步缩短；45 秒后间隔再减半 = 数量翻倍
-      enemyTimer -= dt;
-      if (enemyTimer <= 0) {
-        spawnEnemy();
-        if (prog > 0.55 && Math.random() < 0.45 && enemies.length < ENEMY_MAX) spawnEnemy();
-        enemyTimer = enemyGapNow() * rand(0.85, 1.15);
+      // BOSS 出现期间（含融合）不自然生成其他小型 / 大型终末
+      if (bossBusy()) {
+        enemyTimer = 0;
+        pendingBig = false;
+      } else {
+        enemyTimer -= dt;
+        if (enemyTimer <= 0) {
+          spawnEnemy();
+          if (prog > 0.55 && Math.random() < 0.45 && enemies.length < ENEMY_MAX) spawnEnemy();
+          enemyTimer = enemyGapNow() * rand(0.85, 1.15);
+        }
       }
       // 每累计 3 次完全燃烧：放一只大型终末出来
       if (pendingBig && state === 'playing' && runTime >= BIG_EARLIEST) {
         pendingBig = false;
         spawnBigEnemy();
       }
-      // 得分每涨 500：再追加一只大型终末
+      // 得分每涨 500：再追加一只大型终末（BOSS 期间只记录里程碑，不追加）
       const milestone = Math.floor(score / BIG_PER_SCORE);
       if (milestone > lastScoreMilestone) {
         lastScoreMilestone = milestone;
-        pendingBig = true;
-        toast('得分 ' + (milestone * BIG_PER_SCORE) + ' · 大型终末降临');
+        if (!bossBusy()) {
+          pendingBig = true;
+          toast('得分 ' + (milestone * BIG_PER_SCORE) + ' · 大型终末降临');
+        }
       }
-      // 3 只普通终末靠近 → 在融合位置生成一只大型终末
+      // 3 只普通终末靠近 → 在融合位置生成一只大型终末（BOSS 期间不融合）
       tryFuse();
       // 时停：全场时间暂停——倒计时不动、普通终末冻结、大型终末照常追
       if (stopLeft > 0) {
@@ -3500,7 +4029,9 @@ h1{
 
     ctx.globalCompositeOperation = 'lighter';
     for (const f of fireflies) { drawFirefly(f, t); drawFireflyARLock(f, t); }
+    if (boss && boss.laser) drawBossLaser();
     if (enemies.length) drawEnemies(t);
+    if (boss && bossPhase === 'active') drawBoss(t);
     if (state === 'playing' || state === 'dying') drawPlayer(t);
     drawSparks();
 
@@ -3598,6 +4129,37 @@ h1{
     get arRevive1Used() { return arRevive1Used; },
     get arRevive2Used() { return arRevive2Used; },
     get arSpecialBigCount() { return enemies.filter((e) => e.arSpecial && e.dying <= 0).length; },
+    get bossPhase() { return bossPhase; },
+    get bossInfo() {
+      return boss ? {
+        x: +boss.x.toFixed(1), y: +boss.y.toFixed(1), hp: +boss.hp.toFixed(4),
+        skillCd: +boss.skillCd.toFixed(2), laser: !!boss.laser,
+        laserT: boss.laser ? +boss.laser.t.toFixed(2) : null
+      } : null;
+    },
+    get bossFuseLeft() { return bossFuseLeft; },
+    get bossFuseBigCount() { return enemies.filter((e) => e.bossFuse && e.dying <= 0).length; },
+    get bossLaser() {
+      if (!boss || !boss.laser) return null;
+      return {
+        t: +boss.laser.t.toFixed(2),
+        rounds: boss.laser.rounds.map((r) => ({ ready: !!r.ready, blocked: !!r.blocked }))
+      };
+    },
+    get bossRamUsed() { return bossRamUsed; },
+    get bossBigCount() { return enemies.filter((e) => e.bossBig && e.dying <= 0).length; },
+    get bossSmallCount() { return enemies.filter((e) => e.bossMinion && e.dying <= 0).length; },
+    get energyOrbs() { return fireflies.filter((f) => f.collectible && f.type === 'white' && f.energyOnly); },
+    // 调试：BOSS 融合 / 技能 / 伤害 / 冲撞状态
+    debugStartBossFusion() { spawnARBigs(); },
+    debugSetBossFuseLeft(v) { bossFuseLeft = v; },
+    debugBossSkill(kind) { bossUseSkill(kind); },
+    debugDamageBoss(v) { damageBoss(v); },
+    debugSetBossSkillCd(v) { if (boss) boss.skillCd = v; },
+    debugKillBoss() { if (bossPhase === 'active' && boss) { boss.hp = 0; killBoss(); } },
+    debugSpawnBossBig() { return spawnBossBig(); },
+    debugSpawnBossSmall() { spawnBossSmall(); },
+    get bossKillFeed() { return LB.me ? (LB.me.bossKills || 0) : 0; },
     get reviveBannerText() { return reviveBanner ? reviveBanner.textContent : ''; },
     get reviveBannerShown() { return !!(reviveBanner && reviveBanner.classList.contains('show')); },
     // 调试：强制下一次复活判定用某个随机值（0～1）；传 null 恢复真随机
@@ -3615,6 +4177,7 @@ h1{
     // 调试：直接改能量 / 燃烧剩余秒数（验证复活燃烧不扣能量、二次复活给 3 秒）
     debugSetEnergy(v) { energy = v; shownEnergy = -1; },
     debugSetBurnLeft(v) { burnLeft = v; },
+    debugSetInvLeft(v) { invLeft = Math.max(0, Number(v) || 0); app.classList.toggle('blessed', invLeft > 0); },
     // 调试：直接跳到某个局内时间，用来验证「45 秒后加压」
     debugSetRunTime(v) { runTime = v; },
     // 调试：直接改剩余秒数，用来验证时间得分倍率
@@ -3644,6 +4207,7 @@ h1{
       return {
         state, score, caught, cakes, kills, died, timeEarned,
         combo, bestCombo, remaining, energy, burning, burnCount, burnLeft, w, h, dpr,
+        bossPhase, boss: boss ? { x: +boss.x.toFixed(1), y: +boss.y.toFixed(1), hp: +boss.hp.toFixed(3) } : null,
         fireflies: fireflies.map((f) => ({ x: Math.round(f.x), y: Math.round(f.y), type: f.type, collectible: f.collectible, age: +f.age.toFixed(2), life: f.life })),
         enemies: enemies.map((e) => ({ x: Math.round(e.x), y: Math.round(e.y), r: +e.r.toFixed(1), age: +e.age.toFixed(2), born: e.age < e.born, big: !!e.big, dying: e.dying }))
       };
