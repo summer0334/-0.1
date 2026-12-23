@@ -236,7 +236,7 @@ footer a{color:var(--mint);text-decoration:underline;}
   <section class="card">
     <h2>代币道具 <span class="badge" id="tokenBadge">代币 0</span></h2>
     <div id="shopBody"></div>
-    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我会看见，飞萤之火】、【我曾安眠，赤染之茧】与【愚者面具】30 分钟，其余普通道具 12 小时；【焦土协议】不看冷却，但每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次，且只能在每天上午 8-12 点（北京时间）使用；【AR-26710】不看冷却，购买后进入下一局时自动消耗并生效，不能手动使用；【舞！舞！舞！】使用后为下一局准备效果；【愚者面具】使用后立即生效；【一点小物料（不包邮）】放进背包、不占道具栏，每人每天限兑 1 份，每天 12:00（北京时间）刷新 10 份，不再限制排行榜名次。</p>
+    <p class="small" style="margin-top:8px">每个道具身上最多存 1 个，先用了才能再买；买下后的冷却：【我曾安眠，赤染之茧】没有冷却（兑换后立刻可以再兑）；【我会看见，飞萤之火】与【愚者面具】30 分钟，其余普通道具 12 小时；【焦土协议】不看冷却，但每个结算周期（每月 15 日至次月 14 日）只能兑换 1 次，且只能在每天上午 8-12 点（北京时间）使用；【AR-26710】不看冷却，购买后进入下一局时自动消耗并生效，不能手动使用；【舞！舞！舞！】使用后为下一局准备效果；【愚者面具】使用后立即生效；【一点小物料（不包邮）】放进背包、不占道具栏，每人每天限兑 1 份，每天 12:00（北京时间）刷新 10 份，不再限制排行榜名次。</p>
   </section>
 
   <!-- 物料商店：用背包里的【物料】兑换藏品 -->
@@ -643,10 +643,10 @@ footer a{color:var(--mint);text-decoration:underline;}
       ],
       uploadCap: 26710, biasAmount: 200, biasMax: 200,
       buyCooldown: 12 * 3600 * 1000,
-      cooldowns: { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 30 * 60 * 1000, scorch: 0, ar26710: 0, material: 0, dance: 12 * 3600 * 1000, fool: 30 * 60 * 1000 },
+      cooldowns: { bias: 0, shield: 12 * 3600 * 1000, strike: 30 * 60 * 1000, scorch: 0, ar26710: 0, material: 0, dance: 12 * 3600 * 1000, fool: 30 * 60 * 1000 },
       maxInventory: 1, scorchWindow: { startHour: 8, endHour: 12 }, scorchMaxPerCycle: 1, scorchScoreMul: 0.5
     };
-    const cds = r.cooldowns || { bias: 30 * 60 * 1000, shield: 12 * 3600 * 1000, strike: 30 * 60 * 1000, scorch: 0, ar26710: 0, material: 0, dance: 12 * 3600 * 1000, fool: 30 * 60 * 1000 };
+    const cds = r.cooldowns || { bias: 0, shield: 12 * 3600 * 1000, strike: 30 * 60 * 1000, scorch: 0, ar26710: 0, material: 0, dance: 12 * 3600 * 1000, fool: 30 * 60 * 1000 };
     const biasMax = r.biasMax != null ? r.biasMax : r.biasAmount;
     const directions = r.danceOptions && r.danceOptions.length ? r.danceOptions : [
       { speedMul: 0.75, scoreMul: 0.75, chancePercent: 10 },
@@ -695,6 +695,10 @@ footer a{color:var(--mint);text-decoration:underline;}
         // 实际概率只在服务端，不在道具文本中展示
         desc: '使用后使自己积分翻倍？！'
       },
+      {
+        id: 'pioneer', ico: '✦', name: '开拓者',
+        desc: '选排行榜上的一位其他玩家送出：TA 的下一局死亡后会强制复活一次（额外的一条命，不占原本 30% / 20% 的随机复活），并在周围生成 2 个持续 60 秒的白色光团，会自动帮 TA 拾取萤火。不能对自己用。'
+      },
       { id: 'strike', ico: '⚔', name: '我会看见，飞萤之火', desc: '选排行榜上任意一位其他玩家，使他的排行榜分数减少 ' + strikeLoss + '%，你获得其失去得分的 ' + strikeGain + '%（不能对自己用）。对方在【自破碎的天空坠落】期间削不动，道具保留。' },
       { id: 'shield', ico: '◇', name: '自破碎的天空坠落', desc: shieldDesc },
       { id: 'bias', ico: '±', name: '我曾安眠，赤染之茧', desc: '随机增加或减少 0～' + biasMax + ' 排行榜分数（±0～' + biasMax + '，不会扣到负数）。可以对自己用，也可以选榜上任意一位玩家对他用。' }
@@ -733,6 +737,11 @@ footer a{color:var(--mint);text-decoration:underline;}
             '<span style="display:flex;gap:5px;align-items:center"><select class="tgt" data-tgt="strike" aria-label="选择削谁的分数"><option value="">选一位玩家</option>' +
             S.lb.filter((x) => !x.me).map((x) => '<option value="' + esc(x.name) + '">' + x.rank + ' · ' + esc(x.name) + '</option>').join('') +
             '</select><button class="btn sm" data-use="strike" type="button">使用</button></span>';
+        } else if (it.id === 'pioneer') {
+          ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
+            '<span style="display:flex;gap:5px;align-items:center"><select class="tgt" data-tgt="pioneer" aria-label="选择要送给谁"><option value="">选一位玩家</option>' +
+            S.lb.filter((x) => !x.me).map((x) => '<option value="' + esc(x.name) + '">' + x.rank + ' · ' + esc(x.name) + '</option>').join('') +
+            '</select><button class="btn sm" data-use="pioneer" type="button">使用</button></span>';
         } else if (it.id === 'scorch') {
           // 不在 8-12 点内时先禁用；服务端仍会再校验一次
           ctl = '<span class="price">' + r.prices[it.id] + ' 代币</span>' +
@@ -764,6 +773,9 @@ footer a{color:var(--mint);text-decoration:underline;}
       if (leftUse > 0) extra.push('自破碎的天空坠落 剩余 ' + fmtLeft(leftUse));
       if (it.id === 'dance' && S.me && S.me.danceNext) {
         extra.push('下一局：速度×' + S.me.danceNext.speedMul + ' · 得分×' + S.me.danceNext.scoreMul + '（下一局自动生效）');
+      }
+      if (it.id === 'pioneer' && S.me && S.me.pioneerNext) {
+        extra.push('有人送了你一份【开拓者】' + (S.me.pioneerNext.fromName ? '（来自 ' + esc(S.me.pioneerNext.fromName) + '）' : '') + '：下一局生效');
       }
       if (it.id === 'scorch') {
         if (S.me) {
@@ -954,10 +966,11 @@ footer a{color:var(--mint);text-decoration:underline;}
       t.disabled = true;
       try {
         const payload = { item: t.dataset.use };
-        if (t.dataset.use === 'bias' || t.dataset.use === 'strike') {
+        if (t.dataset.use === 'bias' || t.dataset.use === 'strike' || t.dataset.use === 'pioneer') {
           const sel = t.closest('.item') && t.closest('.item').querySelector('select.tgt');
           const chosenName = sel && sel.value ? sel.value : '';
           if (t.dataset.use === 'strike' && !chosenName) { toast('先选一位要削分的玩家', true); t.disabled = false; return; }
+          if (t.dataset.use === 'pioneer' && !chosenName) { toast('先选一位要送【开拓者】的玩家', true); t.disabled = false; return; }
           if (chosenName) {
             const row = S.lb.find((x) => x.name === chosenName && !x.me);
             if (!row) { toast('找不到这位玩家了，刷新一下再试', true); t.disabled = false; return; }
