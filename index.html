@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="流萤 · 点燃星海 —— 接住萤火、攒满能量发动「完全燃烧」，点亮这个夜晚。">
-<title>流萤 · 点燃星海</title>
+<title>星间萤火</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.35' stop-color='%238ef5d0'/%3E%3Cstop offset='1' stop-color='%238ef5d0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='32' fill='url(%23g)'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -866,8 +866,13 @@ h1{
   const BIG_WHITE_LIFE = 10;      // 这类白色光团生成后 10 秒消失、不移动
   // ---- 紫色终末（第二十一轮）：大型终末吃掉「消散白球」后变身 ----
   const PURPLE_TIME = 6;          // 紫色终末在场 6 秒
-  const PURPLE_KILL_BONUS = 1;    // 每吞一只小型终末 +1 秒存在时间
-  const PURPLE_KILL_GOAL = 38;    // 吞满 38 只 → 立即消散并触发 BOSS 战
+  const PURPLE_KILL_BONUS = 2;    // 每吞一只小型终末 +2 秒存在时间（第二十四轮：原 1 秒 → 2 秒）
+  const PURPLE_KILL_GOAL = 38;    // 吞满 38 点 → 立即消散并触发 BOSS 战
+  const PURPLE_BIG_KILLS = 3;     // 第二十四轮：拾取一只大型终末 → 吞噬数 +3（不增加时间）并触发一次对玩家的冲刺
+  const PURPLE_RUSH_TIME = 0.5;   // 被激怒后的冲刺持续 0.5 秒
+  const PURPLE_RUSH_SPEED = 1100; // 被激怒后的冲刺速度 px/s
+  const PURPLE_ATTRACT_SMALL_MUL = 1.15; // 小终末被紫色终末吸引过去的速度 = 当前小终末速度 ×1.15
+  const PURPLE_ATTRACT_BIG_MUL = 1.10;   // 大终末被紫色终末吸引过去的速度 = 大终末速度 ×1.10
   const PURPLE_SPEED_MUL = 1.35;  // 追小型终末的速度（大型终末速度 × 1.35）
   const PURPLE_EAT_R = 6;         // 吞小型终末的额外容差
   const PURPLE_SPAWN_EVERY = 5;   // 在场时每 5 秒在身旁生成一批小型终末
@@ -944,6 +949,9 @@ h1{
   const BOSS_BIG_FIREFLY_MIN = 1;       // 技能 2 大型终末消散时掉 1~10 枚萤火
   const BOSS_BIG_FIREFLY_MAX = 10;
   const BOSS_WHITE_ENERGY = 100;        // 白色小球拾取后回复 100 能量
+  const BOSS_HIT_PENALTY = 1000;        // 第二十四轮：BOSS 战中每次被 BOSS 攻击命中 −1000 分（不再直接致死）；分数归零才走死亡/复活
+  const BOSS_HIT_IFRAME = 0.8;          // 被 BOSS 命中后的短暂无敌帧（避免同一发激光/同一只冲刺怪每帧重复扣分）
+  const BURN_SAVE_BOSS_DMG = 0.2;       // 完全燃烧第一次被击败的全屏攻击：BOSS 若在场扣 20% 血
 
   // 技能 1：0.5 秒预警 → 每次同时 2~3 发贯穿屏幕的激光（以锁定线为中心的扇形，各 0.5 秒）→ 间隔 0.5 秒 → 再射，循环 5~10 次后进入冷却
   const BOSS_L1_ROUNDS_MIN = 5;
@@ -980,6 +988,7 @@ h1{
   const BOSS_S3_PREWARN = 0.5;          // 小终末生成后、冲刺前的预警
   const BOSS_S3_DASH_SPEED = 1500;      // 冲刺速度（极快）px/s
   const BOSS_S3_DASH_MAX = 1.2;         // 冲刺最长时间
+  const BOSS_S3_LASER_WARN = 0.5;       // 第二十四轮：全部冲刺完成后先给 0.5 秒激光预警，再发射
   const BOSS_S3_LASER_BEAM = 1.0;       // 很粗的激光：持续 1 秒
   const BOSS_S3_LASER_HALF = 60;        // 很粗的激光：命中判定半宽 60（原 30，宽度翻倍）
 
@@ -1053,6 +1062,9 @@ h1{
   let runTime = 0;
   // 白色光团给的庇护：invLeft 无敌剩余秒数，dblLeft 得分翻倍剩余秒数
   let invLeft = 0, dblLeft = 0, shownBless = '';
+  let bossHitGrace = 0;    // 第二十四轮：被 BOSS 命中后的短暂无敌帧（秒）
+  let nukeNoSplit = false; // 第二十四轮：全屏攻击清场期间，被清掉的大终末不再分裂出小终末
+  let burnSaveUsed = false; // 第二十四轮：本局是否已触发过「完全燃烧状态下第一次被击败 → 全屏攻击」
   // 点对点冲刺：rush > 0 表示正在飞，rushFrom 记录出发原位，rushMode 区分来源（'cake' 蛋糕卷扫光 / 'scorch' 焦土作战）
   let rush = 0, rushFrom = { x: 0, y: 0 }, rushMode = '';
   // 时停：stopLeft 剩余秒数；burnTotal 累计完全燃烧次数；pendingBig 待生成大型终末
@@ -1911,7 +1923,7 @@ h1{
   // 大型终末消散：撒 3~5 枚萤火，50% 概率在原地留一颗白色光团
   // 分数大于 4000 时，消散后还会分裂出 1~2 只小型终末
   function dispelBig(e) {
-    if (score > BIG_SPLIT_SCORE && !bossBusy()) {
+    if (score > BIG_SPLIT_SCORE && !bossBusy() && !nukeNoSplit) {
       const splitCount = Math.floor(rand(BIG_SPLIT_MIN, BIG_SPLIT_MAX + 1));
       let spawned = 0;
       for (let i = 0; i < splitCount; i++) {
@@ -1971,6 +1983,7 @@ h1{
     e.purpleAtkCd = PURPLE_ATK_ROLL;         // 每 2 秒掷一次 10% 攻击
     e.atk = null;
     e.fodder = [];
+    e.rushT = 0; e.rushTx = 0; e.rushTy = 0; e.rushHit = false;
     e.life = Infinity;          // 不再走大型终末的 5 秒寿命
     e.age = Math.max(e.age, e.born + 0.01);
     e.born = 0.01;
@@ -1979,7 +1992,7 @@ h1{
     e.r = Math.max(e.r || BIG_R, BIG_R + 2);
     floats.push({ x: e.x, y: e.y - 26, age: 0, life: 1.6, text: '紫色终末', color: '#d9b6ff', big: true });
     if (floats.length > 24) floats.shift();
-    toast('大型终末吃掉了白色光团 · 变成了【紫色终末】（每吞一只小型终末 +1 秒，满 ' + PURPLE_KILL_GOAL + ' 只触发 BOSS 战）');
+    toast('大型终末吃掉了白色光团 · 变成了【紫色终末】（吞小终末 +2 秒；吞大终末 吞噬数 +3 并冲刺一次；满 ' + PURPLE_KILL_GOAL + ' 点触发 BOSS 战）');
     Sound.dead();
   }
   function purpleDissolve(e, trigger) {
@@ -1987,7 +2000,8 @@ h1{
     e.purple = false;
     e.atk = null;
     e.fodder = [];
-    floats.push({ x: e.x, y: e.y, age: 0, life: 1.8, text: trigger ? '紫色终末 · 吞满 ' + PURPLE_KILL_GOAL + ' 只 · BOSS 降临' : '紫色终末消散', color: trigger ? '#e9d2ff' : '#c9a8ff', big: trigger });
+    e.rushT = 0;
+    floats.push({ x: e.x, y: e.y, age: 0, life: 1.8, text: trigger ? '紫色终末 · 吞满 ' + PURPLE_KILL_GOAL + ' 点 · BOSS 降临' : '紫色终末消散', color: trigger ? '#e9d2ff' : '#c9a8ff', big: trigger });
     if (floats.length > 24) floats.shift();
     if (trigger && !bossFightUsed && !bossBusy() && !boss) {
       showReviveBanner('紫色终末 · 吞噬殆尽', 'BOSS【' + BOSS_NAME + '】即将降临');
@@ -2017,6 +2031,18 @@ h1{
     floats.push({ x: e.x, y: e.y - 30, age: 0, life: 1.6, text: '紫色终末 · 串联 ' + smalls.length + ' 只小型终末 · 2 秒后冲刺', color: '#e9d2ff', big: true });
     if (floats.length > 24) floats.shift();
     toast('紫色终末正在串联所有小型终末 · 2 秒后依次冲刺（被撞只扣 ' + PURPLE_HIT_PENALTY + ' 分，不会死）');
+    Sound.dead();
+  }
+
+  // 【第二十四轮】紫色终末拾取大型终末 → 吞噬数 +3，同时被激怒、立刻朝玩家冲刺一次（撞到只扣 1000，不致死，每次冲刺最多一次）
+  function startPurpleRush(e) {
+    if (!e || !e.purple || e.dying > 0) return;
+    e.rushT = PURPLE_RUSH_TIME;
+    e.rushTx = player.x; e.rushTy = player.y;
+    e.rushHit = false;
+    floats.push({ x: e.x, y: e.y - 30, age: 0, life: 1.2, text: '紫色终末 · 吞噬大型终末 · 冲刺！', color: '#e9d2ff', big: true });
+    if (floats.length > 24) floats.shift();
+    toast('紫色终末吞掉了大型终末 · 吞噬数 +' + PURPLE_BIG_KILLS + ' · 向你冲刺（被撞只扣 ' + PURPLE_HIT_PENALTY + ' 分）');
     Sound.dead();
   }
 
@@ -2167,6 +2193,28 @@ h1{
             if (e.purpleKills >= PURPLE_KILL_GOAL) { purpleDissolve(e, true); continue; }
           }
         }
+        // (1.5) 被激怒的冲刺（吞噬大型终末触发）：0.5 秒内直冲玩家锁定位置；撞到 −1000（不致死，每次冲刺最多一次）
+        if ((e.rushT || 0) > 0) {
+          e.rushT = Math.max(0, e.rushT - dt);
+          const rdx = e.rushTx - e.x, rdy = e.rushTy - e.y, rdl = Math.hypot(rdx, rdy) || 1;
+          const rstep = Math.min(PURPLE_RUSH_SPEED * dt, rdl);
+          if (rdl > 1) {
+            e.x += rdx / rdl * rstep; e.y += rdy / rdl * rstep;
+            e.vx = rdx / rdl * PURPLE_RUSH_SPEED; e.vy = rdy / rdl * PURPLE_RUSH_SPEED;
+          }
+          if (!e.rushHit && dist2(player.x, player.y, e.x, e.y) <= (e.r + 26) * (e.r + 26)) {
+            e.rushHit = true;
+            const beforeR = score;
+            score = Math.max(0, score - PURPLE_HIT_PENALTY);
+            shownScore = -1;
+            floats.push({ x: player.x, y: player.y - 30, age: 0, life: 1.3, text: '紫色终末冲撞 · 得分 −' + PURPLE_HIT_PENALTY, color: '#dcb8ff', big: true });
+            if (floats.length > 24) floats.shift();
+            toast('被紫色终末撞到：不致死，但失去 ' + PURPLE_HIT_PENALTY + ' 得分（' + beforeR + ' → ' + score + '）');
+          }
+          if (e.purpleLeft <= 0) { purpleDissolve(e, false); continue; }
+          if (e.rushT <= 0) { e.rushT = 0; }
+          continue;
+        }
         // (2) 攻击：每 2 秒 10% 概率掷一次；已经发动中就不再掷
         if (e.atk) {
           const a2 = e.atk;
@@ -2275,6 +2323,35 @@ h1{
 
       // 时间暂停：所有终末冻结，只有大型终末不受影响
       if (stopLeft > 0 && !e.big) continue;
+
+      // 【第二十四轮 · 紫色终末的吸引】场上所有小型终末和大型终末都会被紫色终末吸引过去、碰到就被它拾取
+      //   · 小终末被吞：在场时间 +2 秒、吞噬数 +1（照常计入 38）
+      //   · 大终末被吞：吞噬数 +3（不增加时间），同时触发一次对玩家的冲刺
+      const purpleHost = enemies.find((o) => o.purple && o.dying <= 0 && o !== e);
+      if (purpleHost && !e.bossFuse && !e.arSpecial) {
+        const adx = purpleHost.x - e.x, ady = purpleHost.y - e.y, adl = Math.hypot(adx, ady) || 1;
+        const asp = e.big ? enemySpeed() * BIG_SPEED_MUL * PURPLE_ATTRACT_BIG_MUL : enemySpeed() * PURPLE_ATTRACT_SMALL_MUL;
+        e.sp = asp;
+        e.vx = adx / adl * asp; e.vy = ady / adl * asp;
+        if (adl > 2) { e.x += e.vx * dt; e.y += e.vy * dt; }
+        if (adl <= e.r + purpleHost.r + PURPLE_EAT_R) {
+          e.dying = 0.45;
+          if (e.big) {
+            purpleHost.purpleKills += PURPLE_BIG_KILLS;
+            floats.push({ x: purpleHost.x, y: purpleHost.y - 30, age: 0, life: 1.2, text: '拾取大型终末 · 吞噬数 +' + PURPLE_BIG_KILLS + ' · ' + purpleHost.purpleKills + ' / ' + PURPLE_KILL_GOAL, color: '#dcb8ff', big: true });
+            if (floats.length > 24) floats.shift();
+            if (purpleHost.purpleKills >= PURPLE_KILL_GOAL) purpleDissolve(purpleHost, true);
+            else startPurpleRush(purpleHost);
+          } else {
+            purpleHost.purpleKills += 1;
+            purpleHost.purpleLeft += PURPLE_KILL_BONUS;
+            floats.push({ x: e.x, y: e.y - 16, age: 0, life: 0.9, text: '吸引吞噬 +' + PURPLE_KILL_BONUS + 's · ' + purpleHost.purpleKills + ' / ' + PURPLE_KILL_GOAL, color: '#dcb8ff' });
+            if (floats.length > 24) floats.shift();
+            if (purpleHost.purpleKills >= PURPLE_KILL_GOAL) purpleDissolve(purpleHost, true);
+          }
+        }
+        continue;
+      }
 
       // 【白色光团】自然生成的 + 大型终末消散掉的，都会吸引场上所有大型终末去拾取；奔过去时速度 ×2
       let orbSeek = null;
@@ -2593,9 +2670,45 @@ h1{
     if (floats.length > 24) floats.shift();
     showReviveBanner(title, sub);
   }
+  // 【第二十四轮】完全燃烧状态下第一次被击败：释放一次全屏攻击 → 清掉场上所有终末（AR-26710 的 10 只不可击杀终末除外）与 BOSS 当前攻击；
+  // BOSS 若在场扣 20% 血；然后立刻退出完全燃烧（stopBurn：消耗能量；若是蛋糕卷送的火则按 burnFree 规则不扣能量），玩家不死。每局只触发一次（burnSaveUsed）。
+  function burnSaveNuke() {
+    nukeNoSplit = true;   // 全屏攻击清场时大终末不再分裂出小终末（真正的清屏）
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (!e || e.dying > 0) continue;
+      if (e.arSpecial) continue;
+      killEnemy(i, true);
+    }
+    pendingBig = false;   // 全屏攻击清场后不要再补生成大型终末
+    nukeNoSplit = false;
+    if (bossPhase === 'active' && boss) {
+      if (boss.act) bossAbortAct(boss);
+      damageBoss(BURN_SAVE_BOSS_DMG);
+    }
+    stopBurn();   // 退出完全燃烧
+    for (let k = 0; k < 60; k++) {
+      const a = rand(0, TAU), sp = rand(90, 420);
+      sparks.push({ x: player.x, y: player.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: rand(0.4, 0.9), r: rand(1.4, 3.8), gold: true });
+    }
+    if (sparks.length > 280) sparks.splice(0, sparks.length - 280);
+    floats.push({ x: player.x, y: player.y - 46, age: 0, life: 1.8, text: '灰烬重燃 · 全屏攻击', color: '#ffd9a2', big: true });
+    if (floats.length > 24) floats.shift();
+    showReviveBanner('灰烬中的回响', '全屏攻击 · 清场 · 退出完全燃烧（每局一次）');
+    toast('【完全燃烧】第一次被击败：释放全屏攻击并退出完全燃烧（本局不再触发）');
+    Sound.burn();
+    invLeft = Math.max(invLeft, 1.0);     // 一点缓冲，避免刚清完场被残留效果贴脸
+    graceLeft = Math.max(graceLeft, 0.6);
+  }
   function die() {
     if (state !== 'playing' || died) return;
     if (arInvincible()) return;   // AR-26710 的 120 秒内绝对无敌
+    // 【完全燃烧 · 第一次被击败】每局一次：释放一次全屏攻击（清场 + BOSS −20% 血）后立刻退出完全燃烧，玩家活下来
+    if (burning && !burnSaveUsed) {
+      burnSaveUsed = true;
+      burnSaveNuke();
+      return;
+    }
     // 【开拓者】（别人送的）：额外的一条命 —— 这一下强制复活，deathCount 不增加，不占原本 30% / 20% 的随机复活
     if (pioneerArmed) {
       pioneerArmed = false;
@@ -3209,6 +3322,20 @@ h1{
     enemies.push(e);
     return e;
   }
+  // 【第二十四轮】BOSS 战中「被 BOSS 攻击命中」不再直接致死：每次命中 −1000 分；分数归零才进入原本的死亡/复活流程。
+  // bossHitGrace 是受击后的短暂无敌帧，避免同一发激光 / 同一只冲刺怪每帧重复扣分。
+  function bossHitPlayer() {
+    if (state !== 'playing' || bossHitGrace > 0) return;
+    bossHitGrace = BOSS_HIT_IFRAME;
+    const beforeS = score;
+    score = Math.max(0, score - BOSS_HIT_PENALTY);
+    shownScore = -1;
+    floats.push({ x: player.x, y: player.y - 30, age: 0, life: 1.2, text: '被 BOSS 命中 · 得分 −' + BOSS_HIT_PENALTY, color: '#ffb0d0', big: true });
+    if (floats.length > 24) floats.shift();
+    toast('被【' + BOSS_NAME + '】命中：失去 ' + BOSS_HIT_PENALTY + ' 得分（' + beforeS + ' → ' + score + '）');
+    Sound.denied();
+    if (score <= 0) die();   // 得分归零 → 原本的死亡/复活流程（开拓者 → AR → 30% / 20% → 真死）
+  }
   // 激光命中判定（一条线段）；被完全燃烧 / 无敌 / 时停 / 冲刺 / AR 挡住时返回 false 并记 blocked
   function bossBeamHit(a, ox, oy, ex, ey, half, key) {
     const hitR = half + 8;
@@ -3223,7 +3350,7 @@ h1{
       }
       return false;
     }
-    die();
+    bossHitPlayer();
     return true;
   }
 
@@ -3462,7 +3589,7 @@ h1{
         if (Math.hypot(a.tx - e.x, a.ty - e.y) > 18) allDone = false;
       }
       if (allDone || a.pt >= BOSS_S3_DASH_MAX) {
-        // 全部冲刺完成（或到最长时间）→ 小终末交还普通 AI；立刻锁定玩家位置发射激光（不再等 5 秒预警）
+        // 全部冲刺完成（或到最长时间）→ 小终末交还普通 AI；锁定玩家位置 → 先 0.5 秒预警再发射激光
         for (const e of a.smalls) {
           if (!e || e.dying > 0) continue;
           delete e.bossCtrl;
@@ -3471,10 +3598,15 @@ h1{
           e.sp = sp; e.baseSp = sp; e.vx = e.vx / d * sp; e.vy = e.vy / d * sp;
         }
         bossL3Lock(b, a);
-        a.phase = 'beam'; a.pt = 0; a.blocked = false;
-        Sound.dead();
+        a.phase = 'warn'; a.pt = 0; a.blocked = false;   // 第二十四轮：全部冲刺完成后先 0.5 秒激光预警
+        Sound.denied();
       }
       a.smalls = a.smalls.filter((e) => e && e.dying <= 0 && enemies.indexOf(e) >= 0);
+      return;
+    }
+    if (a.phase === 'warn') {
+      // 第二十四轮：每发激光前至少 0.5 秒预警（此时已经锁定玩家位置，不再追踪）
+      if (a.pt >= BOSS_S3_LASER_WARN) { a.phase = 'beam'; a.pt = 0; a.blocked = false; Sound.dead(); }
       return;
     }
     if (a.phase === 'beam') {
@@ -3607,7 +3739,7 @@ h1{
       floats.push({
         x: boss.x + rand(-26, 26), y: boss.y - BOSS_R - 6,
         age: 0, life: 0.7,
-        text: frac >= BOSS_RAM_HP ? '-5%' : '-1%',
+        text: '-' + Math.round(frac * 100) + '%',
         color: '#e5c8ff'
       });
       if (floats.length > 24) floats.shift();
@@ -3734,7 +3866,7 @@ h1{
     if (state === 'playing' && rush <= 0 && !arInvincible() && stopLeft <= 0 && invLeft <= 0) {
       const reach = 20 + BOSS_R;
       if (dist2(player.x, player.y, b.x, b.y) <= reach * reach) {
-        die();
+        bossHitPlayer();
         if (state !== 'playing') return;
       }
     }
@@ -3892,6 +4024,20 @@ h1{
         ctx.font = '600 11px "Noto Serif SC","Songti SC","SimSun",serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('0.5 秒后极速冲刺', player.x, player.y - 42);
+      } else if (a.phase === 'warn') {
+        // 第二十四轮：全部冲刺完成后、激光发射前的 0.5 秒预警（很粗的光带 + 落点圈）
+        const k = clamp(a.pt / BOSS_S3_LASER_WARN, 0, 1);
+        drawBossAimBand(a.ox, a.oy, a.ex, a.ey, BOSS_S3_LASER_HALF, k);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 0.6 + 0.35 * k;
+        ctx.strokeStyle = 'rgba(235,205,255,.92)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(a.tx, a.ty, 16 + 26 * k, 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = 'rgba(244,226,255,.92)';
+        ctx.font = '600 11px "Noto Serif SC","Songti SC","SimSun",serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('粗激光 ' + Math.max(0, BOSS_S3_LASER_WARN - a.pt).toFixed(1) + 's', a.tx, a.ty - 40);
       } else if (a.phase === 'beam') {
         drawBossBeam(a.ox, a.oy, a.ex, a.ey, BOSS_S3_LASER_HALF);
       }
@@ -4605,7 +4751,7 @@ h1{
     deathCount = 0;
     clearTimeout(reviveTimer);
     if (reviveBanner) { reviveBanner.classList.remove('show'); reviveBanner.innerHTML = ''; }
-    invLeft = 0; dblLeft = 0; shownBless = '';
+    invLeft = 0; dblLeft = 0; shownBless = ''; bossHitGrace = 0; burnSaveUsed = false;
     stopLeft = 0; stopUsed = 0; burnTotal = 0; pendingBig = false;
     app.classList.remove('burning', 'danger', 'dead', 'rush', 'blessed', 'stopped');
     hud.classList.remove('frozen');
@@ -5128,12 +5274,16 @@ h1{
         if (e.big) {
           // 大型终末：烧不掉，撞上就死（庇护无敌、无敌扫光期间除外）
           if (invLeft > 0 || rush > 0) continue;
-          // 紫色终末的「依次冲刺」攻击：被撞不会死，只扣 1000 分（结算在 updateEnemies 里）
-          if (e.purple && e.atk && e.atk.phase === 'dash') continue;
+          // 紫色终末的「依次冲刺 / 被激怒冲刺」：被撞不会死，只扣 1000 分（结算在 updateEnemies 里）
+          if (e.purple && ((e.atk && e.atk.phase === 'dash') || (e.rushT || 0) > 0)) continue;
+          // 第二十四轮：BOSS 战中 BOSS 的攻击（受控/召唤的终末）命中 → 只扣 1000 分（归零才走复活/结束）
+          if (bossPhase === 'active' && (e.bossCtrl || e.bossBig || e.bossMinion)) { bossHitPlayer(); if (state !== 'playing') return; continue; }
           die();
           return;
         }
         if (burning || invLeft > 0) { killEnemy(i); continue; }
+        // 第二十四轮：BOSS 战里被 BOSS 的小型终末（技能3/4 召唤）命中 → 只扣 1000 分
+        if (bossPhase === 'active' && (e.bossCtrl || e.bossMinion)) { bossHitPlayer(); if (state !== 'playing') return; continue; }
         if (graceLeft > 0) {
           // 火刚熄：把它弹开，不判死
           const ang = Math.atan2(e.y - player.y, e.x - player.x) || rand(0, TAU);
@@ -5146,6 +5296,7 @@ h1{
       }
 
       // 庇护计时
+      if (bossHitGrace > 0) bossHitGrace = Math.max(0, bossHitGrace - dt);
       if (invLeft > 0) invLeft = Math.max(0, invLeft - dt);
       if (dblLeft > 0) dblLeft = Math.max(0, dblLeft - dt);
 
@@ -5310,6 +5461,12 @@ h1{
     get arSpecialBigCount() { return enemies.filter((e) => e.arSpecial && e.dying <= 0).length; },
     get bossPhase() { return bossPhase; },
     get bossFightUsed() { return bossFightUsed; },
+    get bossHitGrace() { return +bossHitGrace.toFixed(2); },
+    get burnSaveUsed() { return burnSaveUsed; },
+    debugSetBurning(v, sec) { burning = !!v; burnLeft = v ? (Number(sec) || 1) : 0; burnFree = false; app.classList.toggle('burning', burning); },
+    debugSetBossHitGrace(v) { bossHitGrace = Math.max(0, Number(v) || 0); },
+    debugSetBossHp(v) { if (boss) { boss.hp = Math.max(0.0001, Number(v) || 1); updateBossHud(); } },
+    debugSetScore(v) { score = Math.max(0, Number(v) || 0); shownScore = -1; },
     get lateEventDone() { return lateEventDone; },
     debugPurpleAttack() { const e = enemies.find((o) => o.purple && o.dying <= 0); if (e) startPurpleAttack(e); return !!e; },
     get purpleInfo() {
@@ -5319,6 +5476,7 @@ h1{
         x: +e.x.toFixed(1), y: +e.y.toFixed(1), kills: e.purpleKills, left: +e.purpleLeft.toFixed(2),
         spawnCd: +(e.purpleSpawnCd || 0).toFixed(2), absorbT: +(e.purpleAbsorbT || 0).toFixed(2), atkCd: +(e.purpleAtkCd || 0).toFixed(2),
         atk: e.atk ? { phase: e.atk.phase, t: +e.atk.t.toFixed(2), idx: e.atk.idx, n: e.atk.targets.length, pathN: e.atk.path.length, hitPlayer: !!e.atk.hitPlayer } : null,
+        rushT: +((e.rushT || 0)).toFixed(2), rushHit: !!e.rushHit,
         fodder: e.fodder ? e.fodder.length : 0
       };
     },
