@@ -190,6 +190,7 @@ footer a{color:var(--mint);text-decoration:underline;}
     <div class="stat-row">
       <div class="stat-box"><div class="lab">排行榜分数<br><span style="font-size:10px;opacity:.6">只保留最高一局</span></div><div class="big-num" id="meScore">0</div></div>
       <div class="stat-box"><div class="lab">代币</div><div class="big-num" id="meTokens">0</div></div>
+      <div class="stat-box"><div class="lab">愚者面具<br><span style="font-size:10px;opacity:.6">累计使用次数</span></div><div class="big-num" id="meFoolUses">0</div></div>
     </div>
 
     <div id="meScorch" class="code-line" hidden></div>
@@ -247,10 +248,10 @@ footer a{color:var(--mint);text-decoration:underline;}
     <div id="matShopBody"></div>
   </section>
 
-  <!-- 每月奖励 -->
+  <!-- 每周奖励（第二十四轮：每周一 16:00 结算，前 3 名各 +1 份【物料】；旧月度奖励码停用） -->
   <section class="card">
-    <h2>每月 15 日奖励 <span class="badge">前 5 名</span></h2>
-    <p class="small" style="margin-bottom:8px">每月 15 日（北京时间）结算一次：那一刻排行榜前 5 名各获得一串专属代码（格式 <b>FF-年-月-你的UID-XXXX-XXXX</b>）；<b>结算之后排行榜分数清零</b>（代币、道具、已发出的码都不受影响）。<b>奖励码只在每月 16 日当天显示</b>，而且只出现在你自己的「我的 UID」后面——其他日子、下面这张表里都不显示任何码，别人的码你也看不到。</p>
+    <h2>每周一 16:00 奖励 <span class="badge">前 3 名 · 各 1 份【物料】</span></h2>
+    <p class="small" style="margin-bottom:8px">每周一 16:00（北京时间）结算一次：那一刻排行榜前 3 名各获得 <b>1 份【物料】</b>（直接放进背包的【物料】，可用于物料商店兑换藏品）；<b>结算之后排行榜分数清零</b>（代币、道具、物料都不受影响）。旧版「每月 15 日 FF- 奖励码」已停用。</p>
     <div id="rewardsBody"></div>
   </section>
 
@@ -379,23 +380,12 @@ footer a{color:var(--mint);text-decoration:underline;}
     $('meCard').hidden = !logged;
     if (!logged) return;
     $('meUid').textContent = 'UID ' + S.me.uid + (S.myRank ? ' · 第 ' + S.myRank + ' 名' : '');
-    // 奖励码直接接在「我的 UID」后面（同一个 h2 行里）显示：只在每月 16 日（北京时间）当天显示，点一下可复制
+    // 旧版每月奖励码已停用（第二十四轮改为每周一 16:00 前 3 名各 +1 份【物料】）
     const rwEl = $('meReward');
-    if (rwEl) {
-      const rv = S.rewardView || { visible: false, month: '' };
-      const mine = (S.mineRewards || []).filter((r) => rv.visible && r.month === rv.month);
-      if (mine.length) {
-        rwEl.hidden = false;
-        rwEl.innerHTML = '奖励码 ' + mine.map((r) =>
-          '<span class="badge rw" data-copy="' + esc(r.code) + '" title="' + esc(r.month + ' · 第 ' + r.rank + ' 名 · 点一下复制') + '">' + esc(r.code) + '</span>'
-        ).join('');
-      } else {
-        rwEl.hidden = true;
-        rwEl.innerHTML = '';
-      }
-    }
+    if (rwEl) { rwEl.hidden = true; rwEl.innerHTML = ''; }
     $('meScore').textContent = S.me.score;
     $('meTokens').textContent = S.me.tokens;
+    if ($('meFoolUses')) $('meFoolUses').textContent = S.me.foolUses || 0;
     $('nameInput').value = S.me.name;
     $('tokenBadge').textContent = '代币 ' + S.me.tokens;
     // 焦土协议专用代码：和「每月 15 日结算」的奖励码分开保存、分开显示，不会互相覆盖
@@ -610,6 +600,7 @@ footer a{color:var(--mint);text-decoration:underline;}
         '<td><span class="nm" title="' + esc(r.name) + '">' + esc(r.name) + '</span>' +
         (r.me ? '<span class="tag me">我</span>' : '') +
         (r.bossKills ? '<span class="tag boss" title="已击杀【示死祸源：深魇蝗灾】 ' + r.bossKills + ' 次">深魇蝗灾 ×' + r.bossKills + '</span>' : '') +
+        '<span class="tag fool" title="累计使用【愚者面具】的次数">愚者面具 ×' + (r.foolUses || 0) + '</span>' +
         (shieldLeft > 0 ? '<span class="tag shield">自破碎的天空坠落 剩余 ' + fmtLeft(shieldLeft) + '</span>' : '') + '</td>' +
         '<td class="r">' + r.score + '</td></tr>';
     }).join('');
@@ -792,50 +783,42 @@ footer a{color:var(--mint);text-decoration:underline;}
     }).join('');
   }
 
-  // 每月 15 日奖励表：只列前 5 名与上榜分，不再显示任何码（码只在每月 16 日当天出现在「我的 UID」后面）
+  // 每周奖励表（第二十四轮）：每周一 16:00 结算，前 3 名各 +1 份【物料】；结算后榜分清零
   function renderRewards() {
     const host = $('rewardsBody');
     if (!S.rewards.length) {
-      host.innerHTML = '<div class="empty">还没有结算记录。' + (S.rules && S.rules.rewardDay ? '每月 ' + S.rules.rewardDay + ' 日结算一次。' : '') + '</div>';
+      host.innerHTML = '<div class="empty">还没有结算记录。每周一 16:00（北京时间）结算一次，前 3 名各 +1 份【物料】。</div>';
       return;
     }
-    const rv = S.rewardView || { visible: false, month: '' };
     host.innerHTML = S.rewards.map((r) => {
-      const rows = r.top.map((w) =>
+      const rows = (r.top || []).map((w) =>
         '<tr class="' + (w.me ? 'me' : '') + '"><td class="rank">' + w.rank + '</td>' +
         '<td><span class="nm">' + esc(w.name) + '</span>' + (w.me ? '<span class="tag me">我</span>' : '') + '</td>' +
         '<td class="r">' + w.score + '</td>' +
-        '<td class="r">' + (w.me
-          ? '<span class="small">' + (rv.visible && r.month === rv.month ? '今天 16 号 · 看「我的 UID」后面' : '每月 16 号当天看「我的 UID」后面') + '</span>'
-          : '<span class="small">不显示</span>') + '</td></tr>'
+        '<td class="r"><span class="small">【物料】×' + (w.material || 1) + '</span></td></tr>'
       ).join('');
-      return '<div style="margin-bottom:10px"><div class="small" style="margin-bottom:4px">' + esc(r.month) + ' 月 · 结算于' + ' ' + fmtTime(r.at) + '</div>' +
-        '<table><thead><tr><th>#</th><th>玩家</th><th class="r">上榜分</th><th class="r">奖励码</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      return '<div style="margin-bottom:10px"><div class="small" style="margin-bottom:4px">' + esc(r.week || r.key) + ' 周 · 结算于 ' + fmtTime(r.at) + '</div>' +
+        '<table><thead><tr><th>#</th><th>玩家</th><th class="r">上榜分</th><th class="r">奖励</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }).join('');
   }
 
   function renderAll() { renderAuth(); renderLeaderboard(); renderBossKills(); renderShop(); renderMaterialPublic(); renderMaterialShop(); renderRewards(); }
 
-  // 奖励码只在每月 16 日（北京时间）当天显示：每分钟向服务器问一次「今天还是不是 16 号」，
-  // 跨过零点（16 号 → 17 号 / 15 号 → 16 号）就重刷整页
+  // 每分钟向服务器问一次每周奖励（跨过周一 16:00 结算点时，结算记录与榜单会自动刷新）
   let dayCheckTimer = 0;
-  function scheduleDayCheck(data) {
-    const prev = S.rewardView || { visible: false, month: '' };
+  function scheduleDayCheck() {
     clearTimeout(dayCheckTimer);
     dayCheckTimer = setTimeout(async () => {
       if (!S.token) return;
       try {
         const r = await call('/api/rewards');
-        S.rewards = r.months || S.rewards;
-        S.mineRewards = r.mine || [];
-        S.rewardView = r.rewardView || { visible: false, month: '' };
-        if (S.rewardView.visible !== (data && data.rewardView && data.rewardView.visible) || S.rewardView.month !== (data && data.rewardView && data.rewardView.month)) {
-          renderAll();
-        } else {
-          renderRewards();
-        }
+        const next = r.list || [];
+        if (JSON.stringify(next) !== JSON.stringify(S.rewards)) { S.rewards = next; renderRewards(); }
+        const lbR = await call('/api/leaderboard');
+        S.lb = lbR.list || S.lb; S.myRank = lbR.myRank || S.myRank; S.total = lbR.total || S.total;
+        renderLeaderboard();
       } catch (e) {}
-      scheduleDayCheck(S.rewardView ? { rewardView: S.rewardView } : null);
+      scheduleDayCheck();
     }, 60000);
   }
 
@@ -846,15 +829,12 @@ footer a{color:var(--mint);text-decoration:underline;}
       const [meR, lbR, rwR] = await Promise.all([call('/api/me'), call('/api/leaderboard'), call('/api/rewards')]);
       S.me = meR.me || S.me;
       S.lb = lbR.list || []; S.myRank = lbR.myRank || 0; S.total = lbR.total || 0;
-      S.rewards = rwR.months || [];
-      S.mineRewards = rwR.mine || [];
-      S.meHasReward = !!(rwR.mine && rwR.mine.length);
-      S.rewardView = rwR.rewardView || { visible: false, month: '' };
+      S.rewards = rwR.list || [];
       S.clock = lbR.now || Date.now();
       S.loadClockAt = Date.now();
       renderAll();
-      // 显示状态取决于「服务器那边的今天是不是 16 号」：跨过零点/分钟边界时自动重刷
-      scheduleDayCheck(rwR);
+      // 每分钟刷新一次每周奖励（跨过周一 16:00 结算点时自动更新）
+      scheduleDayCheck();
       if (!silent) setStatus('', '');
     } catch (e) {
       if (e.status === 401) {
